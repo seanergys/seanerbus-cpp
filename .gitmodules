@@ -1,0 +1,6 @@
+[submodule "lib/fmt"]
+	path = lib/fmt
+	url = https://github.com/fmtlib/fmt.git
+[submodule "schemas"]
+	path = schemas
+	url = git@gitlab.seanergys.fz-juelich.de:software/seanerbus-msg.git
