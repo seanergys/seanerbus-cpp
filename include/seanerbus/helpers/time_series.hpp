@@ -24,12 +24,13 @@ namespace helpers
  * @param start The timepoint from which the query starts
  * @param end  The timepoint at which the query stops
  * @param interval_max TODO: Describe, leave as 0 for now
- *
- * @returns The msg::History data pertaining to that query.
+ * @param on_timeline void(Connection&, History) callback to call with the result of the timeline
+ * request.
  *
  */
-msg::History get_timeline(client::Connection& conn, Address addr, uint64_t start, uint64_t end,
-                          uint64_t interval_max = 0);
+void get_timeline(client::Connection& conn, Address addr, uint64_t start, uint64_t end,
+                  uint64_t interval_max,
+                  std::function<void(client::Connection&, msg::History)> on_timeline);
 
 /**
  * Get ONE aggregate of information about the a metric in the time frame start to end.
@@ -40,9 +41,11 @@ msg::History get_timeline(client::Connection& conn, Address addr, uint64_t start
  * @param addr The address of the metric to query
  * @param start startpoint of Aggregate
  * @param end endpoint of Aggregate
+ * @param on_aggregate void(Connection&, Aggregate) callback to call with the result of the
+ * aggregate request.
  *
- * @returns msg::Aggregate for the given interval
  */
-msg::Aggregate get_aggregate(client::Connection&, Address addr, uint64_t start, uint64_t end);
+void get_aggregate(client::Connection& conn, Address addr, uint64_t start, uint64_t end,
+                   std::function<void(client::Connection& conn, msg::Aggregate)> on_aggregate);
 } // namespace helpers
 } // namespace seanerbus

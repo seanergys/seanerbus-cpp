@@ -6,9 +6,26 @@
 #include <seanerbus/msg/time_value_v1.hpp>
 
 #include <iostream>
-#include <stdexcept>
 
 #include <unistd.h>
+
+#include "seanerbus/client/simple_event_loop.hpp"
+#include "seanerbus/internal/message.hpp"
+
+uint64_t tick = 0;
+double value = 0.0;
+
+seanerbus::Address addr;
+
+void on_publish(seanerbus::client::Connection& conn, seanerbus::client::ConnectionError)
+{
+    seanerbus::msg::TimeValueV1 tv{ tick, value };
+    conn.publish(addr, tv.to_capnp(), on_publish);
+    std::cout << "Publishing time=" << tick << ", value=" << value << std::endl;
+    sleep(1);
+    tick++;
+    value++;
+}
 
 int main(int argc, char** argv)
 {
@@ -21,19 +38,9 @@ int main(int argc, char** argv)
     // Connect to the server.
     seanerbus::client::Connection conn("localhost", "5398");
 
-    uint64_t time = 0;
-    double value = 0.0;
+    addr = seanerbus::Address{ seanerbus::Uuid{ argv[1] } };
 
-    auto addr = seanerbus::Address{ seanerbus::Uuid{ argv[1] } };
-    while (true)
-    {
-        seanerbus::msg::TimeValueV1 tv{ time, value };
+    on_publish(conn, seanerbus::client::ConnectionError());
 
-        std::cout << "Publishing time=" << time << ", value=" << value << std::endl;
-        conn.publish(addr, tv.to_capnp());
-
-        sleep(1);
-        time++;
-        value++;
-    }
+    seanerbus::client::SimpleEventLoop(conn).run();
 }

@@ -16,7 +16,7 @@ namespace helpers
 {
 
 void get_timeline_res(seanerbus::client::Connection& conn, seanerbus::Message msg,
-                      msg::History* hist)
+                      std::function<void(client::Connection&, msg::History)> on_timeline)
 {
     if (msg.payload.first != (uint64_t)MessageTypes::HISTORY_RES_V1)
     {
@@ -33,37 +33,33 @@ void get_timeline_res(seanerbus::client::Connection& conn, seanerbus::Message ms
             "Requesting Timeline data from Time-Series Database failed: {}", res.get_error()));
     }
 
-    *hist = res.get_history();
-    conn.shutdown();
+    on_timeline(conn, res.get_history());
 }
 
-msg::History get_timeline(client::Connection& conn, Address addr, uint64_t start, uint64_t end,
-                          uint64_t interval_max)
+void get_timeline(client::Connection& conn, Address addr, uint64_t start, uint64_t end,
+                  uint64_t interval_max,
+                  std::function<void(client::Connection&, msg::History)> on_timeline)
 {
-    auto db_addr = resolve(conn, { { "service", "time_series_db" } });
+    resolve(conn, { { "service", "time_series_db" } },
+            [addr, start, end, interval_max, on_timeline](auto& conn, auto addrs) {
+                if (addrs.size() != 1)
+                {
+                    throw std::runtime_error(
+                        "Could not resolve address of time-series DB service, is it running?");
+                }
 
-    if (db_addr.size() != 1)
-    {
-        throw std::runtime_error(
-            "Could not resolve address of time-series DB service, is it running?");
-    }
-
-    msg::History hist;
-
-    conn.request(db_addr[0],
-                 msg::HistoryReqV1(addr, start, end, interval_max, msg::HistoryType::FLEX_TIMELINE)
-                     .to_capnp(),
-                 get_timeline_res, &hist);
-    client::SimpleEventLoop sel(conn);
-
-    sel.run();
-
-    conn.reset_shutdown();
-    return hist;
+                conn.request(addrs[0],
+                             msg::HistoryReqV1(addr, start, end, interval_max,
+                                               msg::HistoryType::FLEX_TIMELINE)
+                                 .to_capnp(),
+                             [on_timeline](seanerbus::client::Connection& conn, Message msg) {
+                                 get_timeline_res(conn, msg, on_timeline);
+                             });
+            });
 }
 
 void get_aggregate_res(seanerbus::client::Connection& conn, seanerbus::Message msg,
-                       msg::Aggregate* aggr)
+                       std::function<void(client::Connection& conn, msg::Aggregate)> on_aggregate)
 {
     if (msg.payload.first != (uint64_t)MessageTypes::HISTORY_RES_V1)
     {
@@ -85,32 +81,28 @@ void get_aggregate_res(seanerbus::client::Connection& conn, seanerbus::Message m
         throw std::runtime_error(
             "Requested an aggregate, got raw values from Time-Series DB instead!");
     }
-    *aggr = res.get_history().get_aggr()[0];
-    conn.shutdown();
+
+    on_aggregate(conn, res.get_history().get_aggr()[0]);
 }
 
-msg::Aggregate get_aggregate(client::Connection& conn, Address addr, uint64_t start, uint64_t end)
+void get_aggregate(client::Connection& conn, Address addr, uint64_t start, uint64_t end,
+                   std::function<void(client::Connection& conn, msg::Aggregate)> on_aggregate)
 {
-    auto db_addr = resolve(conn, { { "service", "time_series_db" } });
+    resolve(conn, { { "service", "time_series_db" } },
+            [addr, start, end, on_aggregate](auto& conn, auto addrs) {
+                if (addrs.size() != 1)
+                {
+                    throw std::runtime_error(
+                        "Could not resolve address of time-series DB service, is it running?");
+                }
 
-    if (db_addr.size() != 1)
-    {
-        throw std::runtime_error(
-            "Could not resolve address of time-series DB service, is it running?");
-    }
-
-    msg::Aggregate aggr;
-
-    conn.request(db_addr[0],
-                 msg::HistoryReqV1(addr, start, end, 0, msg::HistoryType::AGGREGATE).to_capnp(),
-                 get_aggregate_res, &aggr);
-    client::SimpleEventLoop sel(conn);
-
-    sel.run();
-
-    conn.reset_shutdown();
-
-    return aggr;
+                conn.request(
+                    addrs[0],
+                    msg::HistoryReqV1(addr, start, end, 0, msg::HistoryType::AGGREGATE).to_capnp(),
+                    [&on_aggregate](seanerbus::client::Connection& conn, Message msg) {
+                        get_aggregate_res(conn, msg, on_aggregate);
+                    });
+            });
 }
 } // namespace helpers
 } // namespace seanerbus

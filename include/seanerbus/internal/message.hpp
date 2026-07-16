@@ -193,21 +193,27 @@ struct Address
 class Message
 {
 public:
+    /**
+     * Different constructors for different message types
+     */
     static Message subscribe(Address addr);
     static Message publish(Address addr, std::pair<uint64_t, std::vector<std::byte>> payload);
     static Message request(Address addr, std::pair<uint64_t, std::vector<std::byte>> payload);
     static Message response(Message msg, std::pair<uint64_t, std::vector<std::byte>> payload);
     static Message register_endpoint(Address addr);
 
+    static std::pair<size_t, Message> from_buf_capnp(kj::ArrayPtr<capnp::word> ptr);
+    std::vector<std::byte> to_capnp_buf();
+
+private:
+    static Message from_msg(::Message::Reader& rd);
+
+public:
     ::Message::MessageType type;
     uint64_t matching_id;
     std::optional<ConnectionId> to = std::nullopt;
     std::optional<ConnectionId> from = std::nullopt;
     Address address = Address(Uuid{ 0, 0 });
     std::pair<uint64_t, std::vector<std::byte>> payload = std::pair{ 0, std::vector<std::byte>() };
-
-    static std::pair<size_t, Message> from_buf_capnp(kj::ArrayPtr<capnp::word> ptr);
-    static Message from_msg(::Message::Reader& rd);
-    void to_fd_capnp(int fd);
 };
 } // namespace seanerbus

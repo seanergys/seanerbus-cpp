@@ -35,11 +35,14 @@ namespace helpers
  * If {{"node" : "*"}} is requested to be resolved, this will give every address of every node
  * (If such thing is defined in the naming service.
  *
+ * @param conn Connection to use for this resolve request.
  * @param name The name to be resolved
+ * @param on_resolve void(Connection&, std::vector<Address>) callback to be called when the
+ * resolution has finished
  *
- * @returns List of addresses that match the query.
  */
-std::vector<Address> resolve(client::Connection& conn, std::map<std::string, std::string> name);
+void resolve(client::Connection& conn, std::map<std::string, std::string> name,
+             std::function<void(client::Connection&, std::vector<Address>)> on_resolve);
 
 /**
  * Does the inverse of resolve: translates an address (e.g. "46703055-ebbb-470a-8d89-6c006fd76ce5")
@@ -47,10 +50,15 @@ std::vector<Address> resolve(client::Connection& conn, std::map<std::string, std
  *
  * For this, the naming server needs to run.
  *
+ * @param conn Connection to use for this request.
  * @param addr Address to get the name of
- * @returns The name belonging to that addr
+ * @param on_rev_resolve void(Connection&, std::map<std::string, std::string>) callback to call with
+ * the result of the reverse resolve.
+ *
  */
-std::map<std::string, std::string> reverse_resolve(client::Connection& conn, Address addr);
+void reverse_resolve(
+    client::Connection& conn, Address addr,
+    std::function<void(client::Connection&, std::map<std::string, std::string>)> on_rev_resolve);
 
 /**
  * Registers a name to address mapping with the naming server.
@@ -68,10 +76,14 @@ std::map<std::string, std::string> reverse_resolve(client::Connection& conn, Add
  *
  * @param name The name to associate with the address
  * @param addr The address to associate with the name
+ * @param on_register_resolve void(Connection&, bool, std::string) callback to call after the
+ * registration. The boolean will tell if the register succeeded and if not the string will contain
+ * an error_message.
  *
  */
-void register_resolve(client::Connection& conn, std::map<std::string, std::string> name,
-                      Address addr);
+void register_resolve(
+    client::Connection& conn, std::map<std::string, std::string> name, Address addr,
+    std::function<void(client::Connection&, bool, std::string)> on_register_resolve);
 
 /**
  * Unregisters a name -> address mapping.
@@ -80,7 +92,12 @@ void register_resolve(client::Connection& conn, std::map<std::string, std::strin
  * anymore
  *
  * @param addr The address to unregister.
+ * @param on_unregister_resolve void(Connection&, bool, std::string) callback to call after the
+ * unregistration. The boolean will tell if the unregister succeeded and if not the string will
+ * contain an error_message.
  */
-void unregister_resolve(client::Connection& conn, Address addr);
+void unregister_resolve(
+    client::Connection& conn, Address addr,
+    std::function<void(client::Connection&, bool, std::string)> on_unregister_resolve);
 } // namespace helpers
 } // namespace seanerbus

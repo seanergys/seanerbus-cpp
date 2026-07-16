@@ -6,9 +6,7 @@
 
 #include <seanerbus/internal/message.hpp>
 
-#include <iostream>
 #include <optional>
-#include <system_error>
 
 #include <capnp/blob.h>
 #include <capnp/serialize.h>
@@ -61,7 +59,7 @@ Message Message::from_msg(::Message::Reader& rd)
     return res;
 }
 
-void Message::to_fd_capnp(int fd)
+std::vector<std::byte> Message::to_capnp_buf()
 {
     capnp::MallocMessageBuilder message;
     ::Message::Builder sub_msg = message.initRoot<::Message>();
@@ -93,23 +91,8 @@ void Message::to_fd_capnp(int fd)
 
     auto enc = capnp::messageToFlatArray(message);
 
-    size_t transferred = 0;
-    while (transferred != enc.size() * sizeof(capnp::word))
-    {
-        int res = send(fd, reinterpret_cast<std::byte*>(enc.begin()) + transferred,
-                       enc.size() * sizeof(capnp::word) - transferred, 0);
-
-        if (res == -1 && errno == EAGAIN)
-        {
-            continue;
-        }
-        else if (res == -1)
-        {
-            throw std::system_error(errno, std::system_category());
-        }
-
-        transferred += res;
-    }
+    return std::vector<std::byte>(reinterpret_cast<std::byte*>(enc.asBytes().begin()),
+                                  reinterpret_cast<std::byte*>(enc.asBytes().end()));
 }
 
 Message Message::subscribe(Address addr)

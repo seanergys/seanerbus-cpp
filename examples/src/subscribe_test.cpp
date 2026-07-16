@@ -30,7 +30,7 @@ int main(int argc, char** argv)
 {
     if (argc != 2)
     {
-        std::cerr << "./publish_test UUID" << std::endl;
+        std::cerr << "./subscribe_test UUID" << std::endl;
         return -1;
     }
 
