@@ -54,7 +54,8 @@ namespace
 {
 void reverse_resolve_res_fn(
     client::Connection& conn, const seanerbus::Message& msg,
-    std::function<void(client::Connection&, std::map<std::string, std::string>)>& on_rev_resolve)
+    const std::function<void(client::Connection&, std::map<std::string, std::string>)>&
+        on_rev_resolve)
 {
     if (msg.payload.first != static_cast<uint64_t>(::MessageTypes::REVERSE_RESOLVE_RES_V1))
     {
@@ -69,9 +70,9 @@ void reverse_resolve_res_fn(
 }
 } // namespace
 
-void reverse_resolve(
-    client::Connection& conn, const Address& addr,
-    std::function<void(client::Connection&, std::map<std::string, std::string>)>& on_rev_resolve)
+void reverse_resolve(client::Connection& conn, const Address& addr,
+                     const std::function<void(client::Connection&,
+                                              std::map<std::string, std::string>)>& on_rev_resolve)
 {
     auto payload = seanerbus::msg::ReverseResolveReqV1(addr).to_capnp();
 
@@ -85,7 +86,7 @@ namespace
 {
 void register_resolve_res_fn(
     client::Connection& conn, const seanerbus::Message& msg,
-    std::function<void(client::Connection&, bool, std::string)>& on_register_resolve)
+    const std::function<void(client::Connection&, bool, std::string)>& on_register_resolve)
 {
     if (msg.payload.first != static_cast<uint64_t>(::MessageTypes::REGISTER_RESOLVE_RES_V1))
     {
@@ -102,7 +103,7 @@ void register_resolve_res_fn(
 
 void register_resolve(
     client::Connection& conn, const std::map<std::string, std::string>& name, const Address& addr,
-    std::function<void(client::Connection&, bool, std::string)>& on_register_resolve)
+    const std::function<void(client::Connection&, bool, std::string)>& on_register_resolve)
 {
     try
     {
@@ -126,7 +127,7 @@ namespace
 {
 void unregister_resolve_res_fn(
     client::Connection& conn, const seanerbus::Message& msg,
-    std::function<void(client::Connection&, bool, std::string)>& on_unregister_resolve)
+    const std::function<void(client::Connection&, bool, std::string)>& on_unregister_resolve)
 {
     if (msg.payload.first != static_cast<uint64_t>(::MessageTypes::UNREGISTER_RESOLVE_RES_V1))
     {
@@ -143,7 +144,7 @@ void unregister_resolve_res_fn(
 
 void unregister_resolve(
     client::Connection& conn, const Address& addr,
-    std::function<void(client::Connection&, bool, std::string)>& on_unregister_resolve)
+    const std::function<void(client::Connection&, bool, std::string)>& on_unregister_resolve)
 {
     auto payload = seanerbus::msg::UnregisterResolveReqV1(addr).to_capnp();
 
