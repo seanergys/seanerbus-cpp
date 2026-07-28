@@ -4,39 +4,44 @@
 
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/client/simple_event_loop.hpp>
-#include <seanerbus/msg/hello_world_req_v1.hpp>
-#include <seanerbus/msg/hello_world_res_v1.hpp>
+#include <seanerbus/msg/helpers.hpp>
 
 #include <iostream>
+
+#include <capnp/message.h>
 
 extern "C"
 {
 #include <unistd.h>
 }
 
-void req_handler(seanerbus::client::Connection& conn, seanerbus::Message msg)
+namespace
 {
-    if (msg.payload.first != (uint64_t)::MessageTypes::HELLO_WORLD_RES_V1)
+void req_handler(seanerbus::client::Connection& conn, const seanerbus::Message& msg)
+{
+    if (seanerbus::msg::is_payload_type<HelloWorldResV1>(msg.payload.first))
     {
         std::cerr << "Got unknown return message type!" << std::endl;
         return;
     }
-    else
-    {
 
-        seanerbus::msg::HelloWorldResV1 result(msg.payload);
+    capnp::MallocMessageBuilder msg_builder;
 
-        std::cout << "Got answer to request: " << result.str_msg << std::endl;
-    }
+    seanerbus::msg::initMessageBuilderFromVec(msg_builder, msg.payload.second);
+
+    ::HelloWorldResV1::Reader rd = msg_builder.getRoot<::HelloWorldResV1>();
+
+    std::cout << "Got answer to request: " << rd.getMsg().cStr() << std::endl;
 
     conn.shutdown();
 }
+} // namespace
 
 int main(int argc, char** argv)
 {
     if (argc != 2)
     {
-        std::cerr << "./publish_test UUID" << std::endl;
+        std::cerr << "./request_test UUID" << std::endl;
         return -1;
     }
     auto addr = seanerbus::Address{ seanerbus::Uuid{ argv[1] } };
@@ -44,9 +49,14 @@ int main(int argc, char** argv)
     // Connect to the server.
     seanerbus::client::Connection conn("localhost", "5398");
 
-    auto res = seanerbus::msg::HelloWorldReqV1("Hello World").to_capnp();
+    capnp::MallocMessageBuilder msg_builder;
 
-    conn.request(addr, res, req_handler);
+    ::HelloWorldReqV1::Builder bd = msg_builder.initRoot<::HelloWorldReqV1>();
+
+    bd.setMsg("Hello World");
+
+    auto res = capnp::messageToFlatArray(msg_builder);
+    conn.request(addr, seanerbus::msg::to_payload_pair(::HelloWorldReqV1::TYPE, res), req_handler);
 
     seanerbus::client::SimpleEventLoop sel(conn);
 

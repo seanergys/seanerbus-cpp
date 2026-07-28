@@ -4,11 +4,13 @@
 
 #include <seanerbus/helpers/resolve.hpp>
 
+#include <seanerbus/client/connection.hpp>
 #include <seanerbus/msg/helpers.hpp>
 
 #include <stdexcept>
 
-#include "seanerbus/client/connection.hpp"
+#include <capnp/message.h>
+#include <seanerbus/msg/msg.capnp.h>
 
 namespace seanerbus::helpers
 {
@@ -18,16 +20,26 @@ void resolve_res_fn(
     seanerbus::client::Connection& conn, const seanerbus::Message& msg,
     const std::function<void(client::Connection&, std::vector<Address>)>& on_resolve)
 {
-    if (msg.payload.first != static_cast<uint64_t>(::MessageTypes::RESOLVE_RES_V1))
+    if (!msg::is_payload_type<ResolveResV1>(msg.payload.first))
     {
         throw std::runtime_error(
             fmt::format("In resolve(): Expected RESOLVE_RES_V1, got {} instead",
                         msg::payload_type_to_str(msg.payload.first)));
     }
 
-    const seanerbus::msg::ResolveResV1 response(msg.payload);
+    capnp::MallocMessageBuilder msg_builder;
 
-    on_resolve(conn, response.addrs);
+    msg::initMessageBuilderFromVec(msg_builder, msg.payload.second);
+
+    ::ResolveResV1::Reader rd = msg_builder.getRoot<::ResolveResV1>();
+
+    std::vector<Address> addrs;
+    for (const auto& attr : rd.getMatchingInterfaces())
+    {
+        addrs.emplace_back(Uuid(attr.getUpper(), attr.getLower()));
+    }
+
+    on_resolve(conn, addrs);
 }
 } // namespace
 
@@ -36,9 +48,23 @@ void resolve(client::Connection& conn, const std::map<std::string, std::string>&
 {
     try
     {
-        auto payload = seanerbus::msg::ResolveReqV1(name).to_capnp();
+        capnp::MallocMessageBuilder msg;
 
-        conn.request(seanerbus::Address::locator(), payload,
+        ::ResolveReqV1::Builder tv_msg = msg.initRoot<::ResolveReqV1>();
+
+        auto attr_bld = tv_msg.initAttributes(name.size());
+
+        int i = 0;
+        for (const auto& kv : name)
+        {
+            attr_bld[i].setKey(kv.first);
+            attr_bld[i].setValue(kv.second);
+
+            i++;
+        }
+        auto res = capnp::messageToFlatArray(msg);
+
+        conn.request(seanerbus::Address::locator(), msg::to_payload_pair(::ResolveReqV1::TYPE, res),
                      [&on_resolve](client::Connection& conn, const seanerbus::Message& msg) {
                          resolve_res_fn(conn, msg, on_resolve);
                      });
@@ -57,16 +83,25 @@ void reverse_resolve_res_fn(
     const std::function<void(client::Connection&, std::map<std::string, std::string>)>&
         on_rev_resolve)
 {
-    if (msg.payload.first != static_cast<uint64_t>(::MessageTypes::REVERSE_RESOLVE_RES_V1))
+    if (msg::is_payload_type<ReverseResolveResV1>(msg.payload.first))
     {
         throw std::runtime_error(
             fmt::format("In reverse_resolve(): Expected REVERSE_RESOLVE_RES_V1, got {} instead",
                         msg::payload_type_to_str(msg.payload.first)));
     }
 
-    const seanerbus::msg::ReverseResolveResV1 response(msg.payload);
+    capnp::MallocMessageBuilder msg_builder;
 
-    on_rev_resolve(conn, response.name);
+    msg::initMessageBuilderFromVec(msg_builder, msg.payload.second);
+
+    ::ReverseResolveResV1::Reader rd = msg_builder.getRoot<::ReverseResolveResV1>();
+
+    std::map<std::string, std::string> name;
+    for (const auto& attr : rd.getName())
+    {
+        name.emplace(attr.getKey(), attr.getValue());
+    }
+    on_rev_resolve(conn, name);
 }
 } // namespace
 
@@ -74,9 +109,18 @@ void reverse_resolve(client::Connection& conn, const Address& addr,
                      const std::function<void(client::Connection&,
                                               std::map<std::string, std::string>)>& on_rev_resolve)
 {
-    auto payload = seanerbus::msg::ReverseResolveReqV1(addr).to_capnp();
+    capnp::MallocMessageBuilder msg;
 
-    conn.request(seanerbus::Address::locator(), payload,
+    ::ReverseResolveReqV1::Builder tv_msg = msg.initRoot<::ReverseResolveReqV1>();
+
+    auto msg_addr = tv_msg.initAddress();
+    msg_addr.setLower(addr.u_.lower);
+    msg_addr.setUpper(addr.u_.upper);
+
+    auto res = capnp::messageToFlatArray(msg);
+
+    conn.request(seanerbus::Address::locator(),
+                 msg::to_payload_pair(::ReverseResolveReqV1::TYPE, res),
                  [&on_rev_resolve](client::Connection& conn, const seanerbus::Message& msg) {
                      reverse_resolve_res_fn(conn, msg, on_rev_resolve);
                  });
@@ -95,9 +139,13 @@ void register_resolve_res_fn(
                         msg::payload_type_to_str(msg.payload.first)));
     }
 
-    const seanerbus::msg::RegisterResolveResV1 response(msg.payload);
+    capnp::MallocMessageBuilder msg_builder;
 
-    on_register_resolve(conn, response.success, response.err_msg);
+    msg::initMessageBuilderFromVec(msg_builder, msg.payload.second);
+
+    ::RegisterResolveResV1::Reader rd = msg_builder.getRoot<::RegisterResolveResV1>();
+
+    on_register_resolve(conn, rd.getSuccess(), rd.getErrMsg().cStr());
 }
 } // namespace
 
@@ -107,10 +155,28 @@ void register_resolve(
 {
     try
     {
-        auto payload = seanerbus::msg::RegisterResolveReqV1(name, addr).to_capnp();
+        capnp::MallocMessageBuilder msg;
+
+        ::RegisterResolveReqV1::Builder tv_msg = msg.initRoot<::RegisterResolveReqV1>();
+
+        auto attr_bld = tv_msg.initName(name.size());
+
+        int i = 0;
+        for (const auto& kv : name)
+        {
+            attr_bld[i].setKey(kv.first);
+            attr_bld[i].setValue(kv.second);
+
+            i++;
+        }
+        auto msg_addr = tv_msg.initAddress();
+        msg_addr.setLower(addr.u_.lower);
+        msg_addr.setUpper(addr.u_.upper);
+
+        auto res = capnp::messageToFlatArray(msg);
 
         conn.request(
-            seanerbus::Address::locator(), payload,
+            seanerbus::Address::locator(), msg::to_payload_pair(::ReverseResolveReqV1::TYPE, res),
             [&on_register_resolve](client::Connection& conn, const seanerbus::Message& msg) {
                 register_resolve_res_fn(conn, msg, on_register_resolve);
             });
@@ -129,16 +195,19 @@ void unregister_resolve_res_fn(
     client::Connection& conn, const seanerbus::Message& msg,
     const std::function<void(client::Connection&, bool, std::string)>& on_unregister_resolve)
 {
-    if (msg.payload.first != static_cast<uint64_t>(::MessageTypes::UNREGISTER_RESOLVE_RES_V1))
+    if (msg::is_payload_type<UnregisterResolveResV1>(msg.payload.first))
     {
         throw std::runtime_error(fmt::format(
             "In unregister_resolve(): Expected UNREGISTER_RESOLVE_RES_V1, got {} instead",
             msg::payload_type_to_str(msg.payload.first)));
     }
 
-    const seanerbus::msg::UnregisterResolveResV1 response(msg.payload);
+    capnp::MallocMessageBuilder msg_builder;
 
-    on_unregister_resolve(conn, response.success, response.err_msg);
+    msg::initMessageBuilderFromVec(msg_builder, msg.payload.second);
+    ::UnregisterResolveResV1::Reader rd = msg_builder.getRoot<::UnregisterResolveResV1>();
+
+    on_unregister_resolve(conn, rd.getSuccess(), rd.getErrMsg());
 }
 } // namespace
 
@@ -146,9 +215,18 @@ void unregister_resolve(
     client::Connection& conn, const Address& addr,
     const std::function<void(client::Connection&, bool, std::string)>& on_unregister_resolve)
 {
-    auto payload = seanerbus::msg::UnregisterResolveReqV1(addr).to_capnp();
+    capnp::MallocMessageBuilder msg;
 
-    conn.request(seanerbus::Address::locator(), payload,
+    ::UnregisterResolveReqV1::Builder tv_msg = msg.initRoot<::UnregisterResolveReqV1>();
+
+    auto msg_addr = tv_msg.initAddress();
+    msg_addr.setLower(addr.u_.lower);
+    msg_addr.setUpper(addr.u_.upper);
+
+    auto res = capnp::messageToFlatArray(msg);
+
+    conn.request(seanerbus::Address::locator(),
+                 msg::to_payload_pair(::UnregisterResolveReqV1::TYPE, res),
                  [&on_unregister_resolve](client::Connection& conn, const seanerbus::Message& msg) {
                      unregister_resolve_res_fn(conn, msg, on_unregister_resolve);
                  });

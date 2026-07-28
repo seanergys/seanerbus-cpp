@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 #include <seanerbus/client/connection.hpp>
-#include <seanerbus/msg/time_value_v1.hpp>
+#include <seanerbus/helpers/time_series.hpp>
 
 #include <iostream>
 
@@ -12,21 +12,23 @@
 #include "seanerbus/client/simple_event_loop.hpp"
 #include "seanerbus/internal/message.hpp"
 
+namespace
+{
 uint64_t tick = 0;
 double value = 0.0;
 
 seanerbus::Address addr;
 
-void on_publish(seanerbus::client::Connection& conn, seanerbus::client::ConnectionError)
+void on_publish(seanerbus::client::Connection& conn, seanerbus::client::ConnectionError err)
 {
-    seanerbus::msg::TimeValueV1 tv{ tick, value };
-    conn.publish(addr, tv.to_capnp(), on_publish);
-    std::cout << "Publishing time=" << tick << ", value=" << value << std::endl;
     sleep(1);
     tick++;
     value++;
-}
 
+    std::cout << "Publishing time=" << tick << ", value=" << value << std::endl;
+    seanerbus::helpers::publish_time_value(conn, addr, tick, value, &on_publish);
+}
+} // namespace
 int main(int argc, char** argv)
 {
     if (argc != 2)
@@ -40,7 +42,7 @@ int main(int argc, char** argv)
 
     addr = seanerbus::Address{ seanerbus::Uuid{ argv[1] } };
 
-    on_publish(conn, seanerbus::client::ConnectionError());
+    on_publish(conn, seanerbus::client::ConnectionError::make_ok());
 
     seanerbus::client::SimpleEventLoop(conn).run();
 }

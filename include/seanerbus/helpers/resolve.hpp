@@ -7,14 +7,6 @@
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/client/simple_event_loop.hpp>
 #include <seanerbus/internal/message.hpp>
-#include <seanerbus/msg/register_resolve_req_v1.hpp>
-#include <seanerbus/msg/register_resolve_res_v1.hpp>
-#include <seanerbus/msg/resolve_req_v1.hpp>
-#include <seanerbus/msg/resolve_res_v1.hpp>
-#include <seanerbus/msg/reverse_resolve_req_v1.hpp>
-#include <seanerbus/msg/reverse_resolve_res_v1.hpp>
-#include <seanerbus/msg/unregister_resolve_req_v1.hpp>
-#include <seanerbus/msg/unregister_resolve_res_v1.hpp>
 
 #include <map>
 #include <string>

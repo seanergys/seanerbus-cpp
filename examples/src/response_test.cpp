@@ -4,35 +4,45 @@
 
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/client/simple_event_loop.hpp>
-#include <seanerbus/msg/hello_world_req_v1.hpp>
-#include <seanerbus/msg/hello_world_res_v1.hpp>
+#include <seanerbus/msg/helpers.hpp>
 
 #include <iostream>
 #include <stdexcept>
 
+#include <capnp/message.h>
 #include <unistd.h>
 
-void res_handler(seanerbus::client::Connection& conn, seanerbus::Message msg)
+namespace
+{
+void res_handler(seanerbus::client::Connection& conn, const seanerbus::Message& msg)
 {
     if (msg.type != ::Message::MessageType::REQUEST)
     {
         throw std::runtime_error("Got something else than a request!");
     }
 
-    if (msg.payload.first != (uint64_t)::MessageTypes::HELLO_WORLD_REQ_V1)
+    if (seanerbus::msg::is_payload_type<HelloWorldReqV1>(msg.payload.first))
     {
         throw std::runtime_error("Got something else than a HelloWorldReqV1!");
     }
 
-    seanerbus::msg::HelloWorldReqV1 req(msg.payload);
+    capnp::MallocMessageBuilder msg_builder;
 
-    std::cout << "Got incoming HelloWorldReqV1: " << req.str_msg << std::endl;
+    seanerbus::msg::initMessageBuilderFromVec(msg_builder, msg.payload.second);
 
-    seanerbus::msg::HelloWorldResV1 res(std::string("Thank you for your \"") + req.str_msg +
-                                        std::string("\""));
+    ::HelloWorldReqV1::Reader rd = msg_builder.getRoot<::HelloWorldReqV1>();
 
-    conn.respond_to(msg, res.to_capnp());
+    std::cout << "Got incoming HelloWorldReqV1: " << rd.getMsg().cStr() << std::endl;
+
+    ::HelloWorldResV1::Builder bd = msg_builder.initRoot<::HelloWorldResV1>();
+
+    bd.setMsg(std::string("Thank you for your \"") + rd.getMsg().cStr() + std::string("\""));
+
+    auto res = capnp::messageToFlatArray(msg_builder);
+
+    conn.respond_to(msg, seanerbus::msg::to_payload_pair(::HelloWorldResV1::TYPE, res));
 }
+} // namespace
 
 int main(int argc, char** argv)
 {
@@ -45,8 +55,6 @@ int main(int argc, char** argv)
 
     // Connect to the server.
     seanerbus::client::Connection conn("localhost", "5398");
-
-    auto res = seanerbus::msg::HelloWorldReqV1("Hello World").to_capnp();
 
     conn.register_endpoint(addr, res_handler);
 

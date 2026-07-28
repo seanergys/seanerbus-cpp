@@ -8,10 +8,10 @@
 #include <string>
 #include <vector>
 
+#include <capnp/serialize.h>
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 #include <seanerbus/msg/msg.capnp.h>
-
 namespace seanerbus::msg
 {
 
@@ -21,6 +21,22 @@ to_payload_pair(::MessageTypes type, const kj::ArrayPtr<capnp::word>& buffer)
     return { static_cast<uint64_t>(type),
              std::vector<std::byte>(reinterpret_cast<const std::byte*>(buffer.begin()),
                                     reinterpret_cast<const std::byte*>(buffer.end())) };
+}
+
+inline void initMessageBuilderFromVec(capnp::MallocMessageBuilder& msg_builder,
+                                      const std::vector<std::byte>& payload)
+{
+
+    capnp::initMessageBuilderFromFlatArrayCopy(
+        kj::ArrayPtr(reinterpret_cast<const capnp::word*>(payload.data()),
+                     payload.size() / sizeof(capnp::word)),
+        msg_builder);
+}
+
+template <class T>
+inline bool is_payload_type(uint64_t type)
+{
+    return static_cast<uint64_t>(T::TYPE) == type;
 }
 
 /**
