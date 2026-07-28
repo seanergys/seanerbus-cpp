@@ -8,45 +8,40 @@
 
 #include <stdexcept>
 
-namespace seanerbus
-{
-namespace helpers
+#include "seanerbus/client/connection.hpp"
+
+namespace seanerbus::helpers
 {
 namespace
 {
-void resolve_res_fn(seanerbus::client::Connection& conn, seanerbus::Message msg,
-                    std::vector<Address>* res)
+void resolve_res_fn(
+    seanerbus::client::Connection& conn, const seanerbus::Message& msg,
+    const std::function<void(client::Connection&, std::vector<Address>)>& on_resolve)
 {
-    if (msg.payload.first != (uint64_t)::MessageTypes::RESOLVE_RES_V1)
+    if (msg.payload.first != static_cast<uint64_t>(::MessageTypes::RESOLVE_RES_V1))
     {
-        std::cerr << "Expected Resolve Response!";
-        conn.shutdown();
-
-        return;
+        throw std::runtime_error(
+            fmt::format("In resolve(): Expected RESOLVE_RES_V1, got {} instead",
+                        msg::payload_type_to_str(msg.payload.first)));
     }
 
-    seanerbus::msg::ResolveResV1 response(msg.payload);
+    const seanerbus::msg::ResolveResV1 response(msg.payload);
 
-    *res = response.addrs;
-    conn.shutdown();
-
-    return;
+    on_resolve(conn, response.addrs);
 }
 } // namespace
 
-std::vector<Address> resolve(client::Connection& conn, std::map<std::string, std::string> name)
+void resolve(client::Connection& conn, const std::map<std::string, std::string>& name,
+             const std::function<void(client::Connection&, std::vector<Address>)>& on_resolve)
 {
     try
     {
-        std::vector<Address> res;
         auto payload = seanerbus::msg::ResolveReqV1(name).to_capnp();
 
-        conn.request(seanerbus::Address::locator(), payload, resolve_res_fn, &res);
-
-        seanerbus::client::SimpleEventLoop loop(conn);
-        loop.run();
-        conn.reset_shutdown();
-        return res;
+        conn.request(seanerbus::Address::locator(), payload,
+                     [&on_resolve](client::Connection& conn, const seanerbus::Message& msg) {
+                         resolve_res_fn(conn, msg, on_resolve);
+                     });
     }
     catch (std::exception& e)
     {
@@ -57,72 +52,67 @@ std::vector<Address> resolve(client::Connection& conn, std::map<std::string, std
 
 namespace
 {
-void reverse_resolve_res_fn(client::Connection& conn, seanerbus::Message msg,
-                            std::map<std::string, std::string>* name)
+void reverse_resolve_res_fn(
+    client::Connection& conn, const seanerbus::Message& msg,
+    std::function<void(client::Connection&, std::map<std::string, std::string>)>& on_rev_resolve)
 {
-    if (msg.payload.first != (uint64_t)::MessageTypes::REVERSE_RESOLVE_RES_V1)
+    if (msg.payload.first != static_cast<uint64_t>(::MessageTypes::REVERSE_RESOLVE_RES_V1))
     {
-        std::cerr << "Expected Resolve Response!";
-        conn.shutdown();
-
-        return;
+        throw std::runtime_error(
+            fmt::format("In reverse_resolve(): Expected REVERSE_RESOLVE_RES_V1, got {} instead",
+                        msg::payload_type_to_str(msg.payload.first)));
     }
 
-    seanerbus::msg::ReverseResolveResV1 response(msg.payload);
+    const seanerbus::msg::ReverseResolveResV1 response(msg.payload);
 
-    *name = response.name;
-    conn.shutdown();
-
-    return;
+    on_rev_resolve(conn, response.name);
 }
 } // namespace
 
-std::map<std::string, std::string> reverse_resolve(client::Connection& conn, Address addr)
+void reverse_resolve(
+    client::Connection& conn, const Address& addr,
+    std::function<void(client::Connection&, std::map<std::string, std::string>)>& on_rev_resolve)
 {
-    std::map<std::string, std::string> res;
     auto payload = seanerbus::msg::ReverseResolveReqV1(addr).to_capnp();
 
-    conn.request(seanerbus::Address::locator(), payload, reverse_resolve_res_fn, &res);
-
-    seanerbus::client::SimpleEventLoop loop(conn);
-    loop.run();
-    conn.reset_shutdown();
-    return res;
+    conn.request(seanerbus::Address::locator(), payload,
+                 [&on_rev_resolve](client::Connection& conn, const seanerbus::Message& msg) {
+                     reverse_resolve_res_fn(conn, msg, on_rev_resolve);
+                 });
 }
 
-void register_resolve_res_fn(client::Connection& conn, seanerbus::Message msg)
+namespace
 {
-    if (msg.payload.first != (uint64_t)::MessageTypes::REGISTER_RESOLVE_RES_V1)
+void register_resolve_res_fn(
+    client::Connection& conn, const seanerbus::Message& msg,
+    std::function<void(client::Connection&, bool, std::string)>& on_register_resolve)
+{
+    if (msg.payload.first != static_cast<uint64_t>(::MessageTypes::REGISTER_RESOLVE_RES_V1))
     {
-        std::cerr << "Expected Register Resolve Response!";
-        conn.shutdown();
-
-        return;
+        throw std::runtime_error(
+            fmt::format("In register_resolve(): Expected REGISTER_RESOLVE_RES_V1, got {} instead",
+                        msg::payload_type_to_str(msg.payload.first)));
     }
 
-    seanerbus::msg::RegisterResolveResV1 response(msg.payload);
+    const seanerbus::msg::RegisterResolveResV1 response(msg.payload);
 
-    conn.shutdown();
-
-    if (!response.success)
-    {
-        throw std::runtime_error("registering address with name service failed: " +
-                                 response.err_msg);
-    }
+    on_register_resolve(conn, response.success, response.err_msg);
 }
+} // namespace
 
-void register_resolve(client::Connection& conn, std::map<std::string, std::string> name,
-                      Address addr)
+void register_resolve(
+    client::Connection& conn, const std::map<std::string, std::string>& name, const Address& addr,
+    std::function<void(client::Connection&, bool, std::string)>& on_register_resolve)
 {
     try
     {
         auto payload = seanerbus::msg::RegisterResolveReqV1(name, addr).to_capnp();
 
-        conn.request(seanerbus::Address::locator(), payload, register_resolve_res_fn);
-
-        seanerbus::client::SimpleEventLoop loop(conn);
-        loop.run();
-        conn.reset_shutdown();
+        conn.request(
+            seanerbus::Address::locator(), payload,
+            [&on_register_resolve](client::Connection& conn, const seanerbus::Message& msg) {
+                register_resolve_res_fn(conn, msg, on_register_resolve);
+            });
     }
     catch (std::exception& e)
     {
@@ -132,36 +122,38 @@ void register_resolve(client::Connection& conn, std::map<std::string, std::strin
     }
 }
 
-void unregister_resolve_res_fn(client::Connection& conn, seanerbus::Message msg)
+namespace
 {
-    if (msg.payload.first != (uint64_t)::MessageTypes::UNREGISTER_RESOLVE_RES_V1)
+void unregister_resolve_res_fn(
+    client::Connection& conn, const seanerbus::Message& msg,
+    std::function<void(client::Connection&, bool, std::string)>& on_unregister_resolve)
+{
+    if (msg.payload.first != static_cast<uint64_t>(::MessageTypes::UNREGISTER_RESOLVE_RES_V1))
     {
-        std::cerr << "Expected Register Resolve Response!";
-        conn.shutdown();
-
-        return;
+        throw std::runtime_error(fmt::format(
+            "In unregister_resolve(): Expected UNREGISTER_RESOLVE_RES_V1, got {} instead",
+            msg::payload_type_to_str(msg.payload.first)));
     }
 
-    seanerbus::msg::UnregisterResolveResV1 response(msg.payload);
+    const seanerbus::msg::UnregisterResolveResV1 response(msg.payload);
 
-    conn.shutdown();
-
-    if (!response.success)
-    {
-        throw std::runtime_error("registering address with name service failed: " +
-                                 response.err_msg);
-    }
+    on_unregister_resolve(conn, response.success, response.err_msg);
 }
+} // namespace
 
-void unregister_resolve(client::Connection& conn, Address addr)
+void unregister_resolve(
+    client::Connection& conn, const Address& addr,
+    std::function<void(client::Connection&, bool, std::string)>& on_unregister_resolve)
 {
     auto payload = seanerbus::msg::UnregisterResolveReqV1(addr).to_capnp();
 
-    conn.request(seanerbus::Address::locator(), payload, unregister_resolve_res_fn);
+    conn.request(seanerbus::Address::locator(), payload,
+                 [&on_unregister_resolve](client::Connection& conn, const seanerbus::Message& msg) {
+                     unregister_resolve_res_fn(conn, msg, on_unregister_resolve);
+                 });
 
     seanerbus::client::SimpleEventLoop loop(conn);
     loop.run();
     conn.reset_shutdown();
 }
-} // namespace helpers
-} // namespace seanerbus
+} // namespace seanerbus::helpers

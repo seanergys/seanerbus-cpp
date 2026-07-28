@@ -5,7 +5,7 @@
 cmake_minimum_required(VERSION 3.11)
 project(seanerbus_examples VERSION 0.0.1)
 
-add_subdirectory(../bindings/cpp seanerbus)
+add_subdirectory(../ seanerbus)
 
 add_executable(subscribe_test src/subscribe_test.cpp)
 

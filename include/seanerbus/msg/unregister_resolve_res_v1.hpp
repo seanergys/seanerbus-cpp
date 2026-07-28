@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: MIT
 
 #pragma once
+#include <seanerbus/msg/helpers.hpp>
+
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -16,10 +18,7 @@
 #include <capnp/serialize.h>
 #include <seanerbus/msg/msg.capnp.h>
 
-namespace seanerbus
-
-{
-namespace msg
+namespace seanerbus::msg
 {
 /**
  * A "Hello World" Test response
@@ -53,7 +52,7 @@ public:
      * Create a UnregisterResolveResV1 from a string message
      */
     explicit UnregisterResolveResV1(bool success, std::string err_msg)
-    : success(success), err_msg(err_msg)
+    : success(success), err_msg(std::move(err_msg))
     {
     }
 
@@ -61,7 +60,7 @@ public:
      * Serialize the UnregisterResolveResV1 as a Cap'n'Proto payload, which can be sent with the
      * Seanerbus Client API
      */
-    std::pair<uint64_t, std::vector<std::byte>> to_capnp()
+    std::pair<uint64_t, std::vector<std::byte>> to_capnp() const
     {
         capnp::MallocMessageBuilder msg;
 
@@ -72,9 +71,7 @@ public:
 
         auto res = capnp::messageToFlatArray(msg);
 
-        return std::make_pair(
-            (uint64_t)::MessageTypes::UNREGISTER_RESOLVE_RES_V1,
-            std::vector<std::byte>((std::byte*)res.begin(), (std::byte*)res.end()));
+        return to_payload_pair(::MessageTypes::UNREGISTER_RESOLVE_RES_V1, res);
     }
 
     bool success;
@@ -84,5 +81,4 @@ public:
     std::string err_msg;
 };
 
-} // namespace msg
-} // namespace seanerbus
+} // namespace seanerbus::msg

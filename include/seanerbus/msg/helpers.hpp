@@ -12,10 +12,16 @@
 #include <fmt/ranges.h>
 #include <seanerbus/msg/msg.capnp.h>
 
-namespace seanerbus
+namespace seanerbus::msg
 {
-namespace msg
+
+inline std::pair<uint64_t, std::vector<std::byte>>
+to_payload_pair(::MessageTypes type, const kj::ArrayPtr<capnp::word>& buffer)
 {
+    return { static_cast<uint64_t>(type),
+             std::vector<std::byte>(reinterpret_cast<const std::byte*>(buffer.begin()),
+                                    reinterpret_cast<const std::byte*>(buffer.end())) };
+}
 
 /**
  * Converts a payload type number into the text representation,
@@ -32,7 +38,7 @@ inline std::string payload_type_to_str(uint64_t payload_type)
     {
         return fmt::format("user-defined payload ({})", payload_type);
     }
-    switch ((MessageTypes)payload_type)
+    switch (static_cast<MessageTypes>(payload_type))
     {
     case MessageTypes::TIME_VALUE_V1:
         return "TimeValueV1";
@@ -79,15 +85,14 @@ inline std::string payload_type_to_str(uint64_t payload_type)
  */
 inline std::string name_map_to_str(const std::map<std::string, std::string>& name)
 {
-    std::string res;
 
     std::vector<std::string> temp;
+    temp.reserve(name.size());
     for (const auto& elem : name)
     {
-        temp.emplace_back(fmt::format("\"{}\": \"{}\"", elem.first, elem.second));
+        temp.emplace_back(fmt::format(R"("{}": "{}")", elem.first, elem.second));
     }
 
     return fmt::format("{{{}}}", fmt::join(temp, ", "));
 }
-} // namespace msg
-} // namespace seanerbus
+} // namespace seanerbus::msg

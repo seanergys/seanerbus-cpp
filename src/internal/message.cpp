@@ -6,9 +6,7 @@
 
 #include <seanerbus/internal/message.hpp>
 
-#include <iostream>
 #include <optional>
-#include <system_error>
 
 #include <capnp/blob.h>
 #include <capnp/serialize.h>
@@ -55,13 +53,14 @@ Message Message::from_msg(::Message::Reader& rd)
 
     auto msg_payload = rd.getPayload();
 
-    std::vector<std::byte> payload((std::byte*)msg_payload.begin(), (std::byte*)msg_payload.end());
+    std::vector<std::byte> payload(reinterpret_cast<const std::byte*>(msg_payload.begin()),
+                                   reinterpret_cast<const std::byte*>(msg_payload.end()));
     res.payload = std::make_pair(rd.getPayloadType(), payload);
 
     return res;
 }
 
-void Message::to_fd_capnp(int fd)
+std::vector<std::byte> Message::to_capnp_buf()
 {
     capnp::MallocMessageBuilder message;
     ::Message::Builder sub_msg = message.initRoot<::Message>();
@@ -87,32 +86,17 @@ void Message::to_fd_capnp(int fd)
 
     sub_msg.setMatchingId(this->matching_id);
 
-    sub_msg.setPayload(
-        capnp::Data::Reader((const kj::byte*)payload.second.data(), payload.second.size()));
+    sub_msg.setPayload(capnp::Data::Reader(reinterpret_cast<const kj::byte*>(payload.second.data()),
+                                           payload.second.size()));
     sub_msg.setPayloadType(payload.first);
 
     auto enc = capnp::messageToFlatArray(message);
 
-    size_t transferred = 0;
-    while (transferred != enc.size() * sizeof(capnp::word))
-    {
-        int res = send(fd, reinterpret_cast<std::byte*>(enc.begin()) + transferred,
-                       enc.size() * sizeof(capnp::word) - transferred, 0);
-
-        if (res == -1 && errno == EAGAIN)
-        {
-            continue;
-        }
-        else if (res == -1)
-        {
-            throw std::system_error(errno, std::system_category());
-        }
-
-        transferred += res;
-    }
+    return { reinterpret_cast<std::byte*>(enc.asBytes().begin()),
+             reinterpret_cast<std::byte*>(enc.asBytes().end()) };
 }
 
-Message Message::subscribe(Address addr)
+Message Message::subscribe(const Address& addr)
 {
     Message res;
 
@@ -124,7 +108,8 @@ Message Message::subscribe(Address addr)
     return res;
 }
 
-Message Message::publish(Address addr, std::pair<uint64_t, std::vector<std::byte>> payload)
+Message Message::publish(const Address& addr,
+                         const std::pair<uint64_t, std::vector<std::byte>>& payload)
 {
     Message res;
 
@@ -136,12 +121,15 @@ Message Message::publish(Address addr, std::pair<uint64_t, std::vector<std::byte
     return res;
 }
 
-Message Message::request(Address addr, std::pair<uint64_t, std::vector<std::byte>> payload)
+Message Message::request(const Address& addr,
+                         const std::pair<uint64_t, std::vector<std::byte>>& payload)
 {
     Message res;
 
     res.type = ::Message::MessageType::REQUEST;
-    res.matching_id = rand();
+    std::random_device dev;
+    std::mt19937_64 rng(dev());
+    res.matching_id = rng();
     res.to = std::nullopt;
     res.from = std::nullopt;
     res.address = addr;
@@ -149,7 +137,8 @@ Message Message::request(Address addr, std::pair<uint64_t, std::vector<std::byte
     return res;
 }
 
-Message Message::response(Message msg, std::pair<uint64_t, std::vector<std::byte>> payload)
+Message Message::response(const Message& msg,
+                          const std::pair<uint64_t, std::vector<std::byte>>& payload)
 {
     Message res;
 
@@ -163,7 +152,7 @@ Message Message::response(Message msg, std::pair<uint64_t, std::vector<std::byte
     return res;
 }
 
-Message Message::register_endpoint(Address addr)
+Message Message::register_endpoint(const Address& addr)
 {
     Message res;
 

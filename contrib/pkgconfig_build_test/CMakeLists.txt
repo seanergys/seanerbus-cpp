@@ -9,6 +9,6 @@ find_package(PkgConfig)
 
 pkg_check_modules(seanerbus REQUIRED IMPORTED_TARGET seanerbus)
 
-add_executable(subscribe_test src/subscribe_test.cpp)
+add_executable(subscribe_test ../../examples/src/subscribe_test.cpp)
 
 target_link_libraries(subscribe_test PUBLIC PkgConfig::seanerbus)
