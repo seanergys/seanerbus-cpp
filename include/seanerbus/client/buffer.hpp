@@ -15,12 +15,10 @@
 /**
  * The Maximum size of buffers. To prevent unbounded growth of it.
  */
-#define MAX_BUFFER_SIZE 1024ULL * 1024 * 1024
+#define MAX_BUFFER_SIZE (1024ULL * 1024 * 1024)
 #endif
 
-namespace seanerbus
-{
-namespace client
+namespace seanerbus::client
 {
 
 /**
@@ -37,9 +35,8 @@ public:
     /**
      * Creates a new Buffer.
      */
-    Buffer()
+    Buffer() : buffer_(reinterpret_cast<std::byte*>(malloc(1024)))
     {
-        buffer_ = reinterpret_cast<std::byte*>(malloc(1024));
     }
 
     Buffer(Buffer&) = delete;
@@ -104,7 +101,7 @@ public:
     /**
      * Overall size of the buffer, used and unused space.
      */
-    size_t size()
+    size_t size() const
     {
         return buffer_size_;
     }
@@ -112,7 +109,7 @@ public:
     /**
      * Remaining free capacity in the Buffer until it has to be grown again.
      */
-    size_t remaining_capacity()
+    size_t remaining_capacity() const
     {
         return buffer_size_ - cursor_;
     }
@@ -121,7 +118,7 @@ public:
      *
      * Nummer of bytes in the used part of the buffer (e.g. end()-start())
      */
-    size_t available_bytes()
+    size_t available_bytes() const
     {
         return cursor_;
     }
@@ -191,5 +188,4 @@ private:
     size_t cursor_ = 0;
     size_t buffer_size_ = 1024;
 };
-} // namespace client
-} // namespace seanerbus
+} // namespace seanerbus::client

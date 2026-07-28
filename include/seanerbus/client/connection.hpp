@@ -17,6 +17,7 @@
 #include <utility>
 #include <vector>
 
+#include <capnp/serialize.h>
 #include <kj/exception.h>
 #include <seanerbus/internal/internal.capnp.h>
 
@@ -24,7 +25,6 @@ extern "C"
 {
 #include <fcntl.h>
 #include <netdb.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
@@ -32,10 +32,7 @@ extern "C"
 #include <unistd.h>
 }
 
-namespace seanerbus
-{
-
-namespace client
+namespace seanerbus::client
 {
 
 /**
@@ -49,15 +46,15 @@ public:
      */
     static ConnectionError make_ok()
     {
-        return ConnectionError(true, "");
+        return { true, "" };
     }
 
     /**
      * Make an "ERROR" Connection, signalling that the operation failed.
      */
-    static ConnectionError make_error(std::string err_str)
+    static ConnectionError make_error(const std::string& err_str)
     {
-        return ConnectionError(false, err_str);
+        return { false, err_str };
     }
 
     /**
@@ -72,7 +69,7 @@ public:
     }
 
 private:
-    ConnectionError(bool state, std::string err_str) : ok(state), err_str(err_str)
+    ConnectionError(bool state, std::string err_str) : ok(state), err_str(std::move(err_str))
     {
     }
 
@@ -96,43 +93,46 @@ public:
      * @param address The hostname to connect to (e.g. "localhost" or "10.23.31.12")
      * @param port The port to connect to (5398)
      */
-    Connection(std::string address, std::string port)
+    Connection(const std::string& address, const std::string& port)
+    : on_fatal_error_(default_completion_action)
     {
-        int sfd, s;
         struct addrinfo hints;
-        struct addrinfo *result, *rp;
-
         memset(&hints, 0, sizeof(hints));
-        hints.ai_family = AF_UNSPEC;     /* Allow IPv4 or IPv6 */
-        hints.ai_socktype = SOCK_STREAM; /* Datagram socket */
+        hints.ai_family = AF_UNSPEC;
+        hints.ai_socktype = SOCK_STREAM;
         hints.ai_flags = 0;
-        hints.ai_protocol = 0; /* Any protocol */
+        hints.ai_protocol = 0;
 
-        s = getaddrinfo(address.c_str(), port.c_str(), &hints, &result);
-        if (s != 0)
+        struct addrinfo* result = nullptr;
+        struct addrinfo* rp = nullptr;
+
+        if (getaddrinfo(address.c_str(), port.c_str(), &hints, &result) != 0)
         {
             throw std::runtime_error("Could not resolve SeanerBUS address with getaddrinfo");
         }
 
         // TODO: this is all very very blocking, but I don't see the need to
-        for (rp = result; rp != NULL; rp = rp->ai_next)
+        for (rp = result; rp != nullptr; rp = rp->ai_next)
         {
-            sfd = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
-            if (sfd == -1)
+            fd_ = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
+            if (fd_ == -1)
+            {
                 continue;
-
-            if (connect(sfd, rp->ai_addr, rp->ai_addrlen) != -1)
-                break; /* Success */
-            close(sfd);
+            }
+            if (connect(fd_, rp->ai_addr, rp->ai_addrlen) != -1)
+            {
+                break;
+            }
+            close(fd_);
         }
 
-        freeaddrinfo(result); /* No longer needed */
+        freeaddrinfo(result);
 
-        if (rp == NULL)
-        { /* No address succeeded */
+        if (rp == nullptr)
+        {
             throw std::runtime_error("Could not open connection to SeanerBUS!");
         }
-        fd_ = sfd;
+
         fcntl(fd_, F_SETFL, O_NONBLOCK);
     }
 
@@ -146,12 +146,12 @@ public:
      * message has been published. If no on_publish is given, this will throw if ConnectionError is
      * ERROR
      */
-    void publish(
-        Address publish_to, std::pair<uint64_t, std::vector<std::byte>> payload,
-        std::function<void(Connection&, ConnectionError)> on_publish = default_completion_action)
+    void publish(const Address& publish_to,
+                 const std::pair<uint64_t, std::vector<std::byte>>& payload,
+                 const std::function<void(Connection&, ConnectionError)>& on_publish =
+                     default_completion_action)
     {
-        message_queue_.emplace(
-            std::make_pair(seanerbus::Message::publish(publish_to, payload), on_publish));
+        message_queue_.emplace(seanerbus::Message::publish(publish_to, payload), on_publish);
     }
 
     /**
@@ -167,12 +167,12 @@ public:
      * subscribe action, signalling either that it has failed or succeeded. The default action is to
      * throw an exception if the subscribe has failed.
      */
-    void subscribe(
-        Address subscribe_to, std::function<void(Connection&, Message)> on_publish,
-        std::function<void(Connection&, ConnectionError)> on_subscribe = default_completion_action)
+    void subscribe(const Address& subscribe_to,
+                   const std::function<void(Connection&, Message)>& on_publish,
+                   const std::function<void(Connection&, ConnectionError)>& on_subscribe =
+                       default_completion_action)
     {
-        message_queue_.emplace(
-            std::make_pair(seanerbus::Message::subscribe(subscribe_to), on_subscribe));
+        message_queue_.emplace(seanerbus::Message::subscribe(subscribe_to), on_subscribe);
 
         sub_cbs_.emplace(std::piecewise_construct, std::forward_as_tuple(subscribe_to),
                          std::forward_as_tuple(on_publish));
@@ -193,13 +193,13 @@ public:
      * request has been sent. The default callback is to throw an exception if the request has
      * failed.
      */
-    void request(
-        Address address, std::pair<uint64_t, std::vector<std::byte>> payload,
-        std::function<void(Connection&, Message)> on_finish,
-        std::function<void(Connection&, ConnectionError)> on_request = default_completion_action)
+    void request(const Address& address, const std::pair<uint64_t, std::vector<std::byte>>& payload,
+                 const std::function<void(Connection&, Message)>& on_finish,
+                 const std::function<void(Connection&, ConnectionError)>& on_request =
+                     default_completion_action)
     {
         auto msg = seanerbus::Message::request(address, payload);
-        message_queue_.emplace(std::make_pair(msg, on_request));
+        message_queue_.emplace(msg, on_request);
 
         res_cbs_.emplace(std::piecewise_construct, std::forward_as_tuple(msg.matching_id),
                          std::forward_as_tuple(on_finish));
@@ -214,12 +214,11 @@ public:
      * response. The default callback throws if sending the response failed.
      *
      */
-    void respond_to(
-        Message msg, std::pair<uint64_t, std::vector<std::byte>> payload,
-        std::function<void(Connection&, ConnectionError)> on_respond = default_completion_action)
+    void respond_to(const Message& msg, const std::pair<uint64_t, std::vector<std::byte>>& payload,
+                    const std::function<void(Connection&, ConnectionError)>& on_respond =
+                        default_completion_action)
     {
-        message_queue_.emplace(
-            std::make_pair(seanerbus::Message::response(msg, payload), on_respond));
+        message_queue_.emplace(seanerbus::Message::response(msg, payload), on_respond);
     }
 
     /**
@@ -238,13 +237,13 @@ public:
      * registering the endpoint. The default action is to throw an exception if ConnectionError is
      * ERROR.
      */
-    void register_endpoint(
-        Address addr,
-        std::function<void(seanerbus::client::Connection&, seanerbus::Message msg)> on_request,
-        std::function<void(Connection&, ConnectionError)> on_register = default_completion_action)
+    void register_endpoint(const Address& addr,
+                           const std::function<void(seanerbus::client::Connection&,
+                                                    seanerbus::Message msg)>& on_request,
+                           const std::function<void(Connection&, ConnectionError)>& on_register =
+                               default_completion_action)
     {
-        message_queue_.emplace(
-            std::make_pair(seanerbus::Message::register_endpoint(addr), on_register));
+        message_queue_.emplace(seanerbus::Message::register_endpoint(addr), on_register);
 
         req_cbs_.emplace(std::piecewise_construct, std::forward_as_tuple(addr),
                          std::forward_as_tuple(on_request));
@@ -283,16 +282,23 @@ public:
 
         read_buffer_.advance(res);
 
-        try
+        // TODO: This is probs fine for now, but in performance operation, we might give the
+        // event loop of the application a chance to run inbetween.
+        while (true)
         {
-            // TODO: This is probs fine for now, but in performance operation, we might give the
-            // event loop of the application a chance to run inbetween.
-            while (true)
+            if (capnp::expectedSizeInWordsFromPrefix(
+                    kj::ArrayPtr(reinterpret_cast<capnp::word*>(read_buffer_.start()),
+                                 read_buffer_.available_bytes())) <
+                (read_buffer_.available_bytes() / sizeof(capnp::word)))
+            {
+                break;
+            }
+
+            try
             {
                 auto res = Message::from_buf_capnp(
                     kj::ArrayPtr(reinterpret_cast<capnp::word*>(read_buffer_.start()),
                                  read_buffer_.available_bytes()));
-
                 // Cap'n'Proto knows how much bytes the message should have.
                 // If the message is larger than the amount of bytes available, then we havent read
                 // everythign yet
@@ -310,9 +316,10 @@ public:
                 // we dont touch it.
                 read_buffer_.consume(res.first);
             }
-        }
-        catch (kj::Exception& e)
-        {
+            catch (kj::Exception& e)
+            {
+                poll_error(e.getDescription().cStr());
+            }
         }
     }
 
@@ -364,9 +371,23 @@ public:
      * Returns the file descriptor associated with this connection.
      * This can then be passed into poll, for example.
      */
-    int get_fd()
+    int get_fd() const
     {
         return fd_;
+    }
+
+    /**
+     * Indicates a fatal error in the underlying polling infrastructure
+     */
+    void poll_error(const std::string& what)
+    {
+        while (!message_queue_.empty())
+        {
+            message_queue_.front().second(*this, ConnectionError::make_error(what));
+            message_queue_.pop();
+        }
+
+        on_fatal_error_(*this, ConnectionError::make_error(what));
     }
 
     Connection(Connection&) = delete;
@@ -410,13 +431,18 @@ public:
      * After calling try_read(), the event-loop code should check if shutdown was requested for this
      * Connection and handle it accordingly.
      */
-    bool is_shutdown()
+    bool is_shutdown() const
     {
         return shutdown_;
     }
 
+    void on_fatal_error(const std::function<void(Connection&, ConnectionError)>& on_err)
+    {
+        on_fatal_error_ = on_err;
+    }
+
 private:
-    void handle(seanerbus::Message msg)
+    void handle(const seanerbus::Message& msg)
     {
         switch (msg.type)
         {
@@ -439,7 +465,8 @@ private:
         }
     }
 
-    static void default_completion_action(Connection& connection, ConnectionError err)
+    static void default_completion_action(Connection& connection [[maybe_unused]],
+                                          ConnectionError err)
     {
         err.into_throw();
     }
@@ -453,7 +480,8 @@ private:
     Buffer read_buffer_, write_buffer_;
     std::queue<std::pair<Message, std::function<void(Connection&, ConnectionError)>>>
         message_queue_;
+
+    std::function<void(Connection&, ConnectionError)> on_fatal_error_;
     bool shutdown_ = false;
 };
-} // namespace client
-} // namespace seanerbus
+} // namespace seanerbus::client

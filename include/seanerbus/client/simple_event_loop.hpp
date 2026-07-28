@@ -9,6 +9,7 @@
 #include <system_error>
 
 #include <csignal>
+#include <cstring>
 
 #include <bits/types/sigset_t.h>
 
@@ -22,9 +23,7 @@ extern "C"
  * A very simple poll() based event-loop, holding one Connection.
  *
  */
-namespace seanerbus
-{
-namespace client
+namespace seanerbus::client
 {
 class SimpleEventLoop
 {
@@ -44,7 +43,7 @@ public:
         sigemptyset(&mask);
         sigaddset(&mask, SIGINT);
 
-        if (sigprocmask(SIG_BLOCK, &mask, NULL) == -1)
+        if (sigprocmask(SIG_BLOCK, &mask, nullptr) == -1)
         {
             throw std::system_error(errno, std::system_category());
         }
@@ -53,6 +52,13 @@ public:
         pfds[1].revents = 0;
     }
 
+    SimpleEventLoop(SimpleEventLoop&) = delete;
+    SimpleEventLoop(SimpleEventLoop&&) = delete;
+
+    SimpleEventLoop& operator=(SimpleEventLoop&) = delete;
+    SimpleEventLoop& operator=(SimpleEventLoop&&) = delete;
+    virtual ~SimpleEventLoop() = default;
+
     /**
      * Register a handler for SIGINT (Ctrl-C)
      *
@@ -60,7 +66,7 @@ public:
      *
      * @param on_sigint a void func(Connection&) function which is called on SIGINT
      */
-    void register_on_sigint(std::function<void(Connection&)> on_sigint)
+    void register_on_sigint(std::function<void(Connection&)>& on_sigint)
     {
         on_sigint_ = on_sigint;
     }
@@ -72,7 +78,7 @@ public:
      *
      * @param on_timeout a void func(Connection&) function which is called on poll() timeout
      */
-    void register_on_timeout(std::function<void(Connection&)> on_timeout)
+    void register_on_timeout(std::function<void(Connection&)>& on_timeout)
     {
         on_timeout_ = on_timeout;
     }
@@ -102,7 +108,7 @@ public:
             {
                 return;
             }
-            int ret = poll(pfds, 2, 2000);
+            const int ret = poll(pfds, 2, 2000);
 
             if (ret == 0)
             {
@@ -112,7 +118,7 @@ public:
 
             if (ret == -1)
             {
-                throw std::system_error(errno, std::system_category());
+                connection_.poll_error(strerror(errno));
             }
 
             if (pfds[0].revents & POLLIN)
@@ -137,7 +143,7 @@ private:
         conn.shutdown();
     }
 
-    static void default_timeout_handler(Connection&)
+    static void default_timeout_handler(Connection& conn [[maybe_unused]])
     {
     }
 
@@ -148,5 +154,4 @@ private:
     std::function<void(Connection&)> on_sigint_;
     std::function<void(Connection&)> on_timeout_;
 };
-} // namespace client
 } // namespace seanerbus

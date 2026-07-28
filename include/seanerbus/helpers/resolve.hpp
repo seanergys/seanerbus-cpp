@@ -19,9 +19,7 @@
 #include <map>
 #include <string>
 
-namespace seanerbus
-{
-namespace helpers
+namespace seanerbus::helpers
 {
 
 /**
@@ -41,8 +39,8 @@ namespace helpers
  * resolution has finished
  *
  */
-void resolve(client::Connection& conn, std::map<std::string, std::string> name,
-             std::function<void(client::Connection&, std::vector<Address>)> on_resolve);
+void resolve(client::Connection& conn, const std::map<std::string, std::string>& name,
+             const std::function<void(client::Connection&, std::vector<Address>)>& on_resolve);
 
 /**
  * Does the inverse of resolve: translates an address (e.g. "46703055-ebbb-470a-8d89-6c006fd76ce5")
@@ -57,8 +55,8 @@ void resolve(client::Connection& conn, std::map<std::string, std::string> name,
  *
  */
 void reverse_resolve(
-    client::Connection& conn, Address addr,
-    std::function<void(client::Connection&, std::map<std::string, std::string>)> on_rev_resolve);
+    client::Connection& conn, const Address& addr,
+    std::function<void(client::Connection&, std::map<std::string, std::string>)>& on_rev_resolve);
 
 /**
  * Registers a name to address mapping with the naming server.
@@ -82,8 +80,8 @@ void reverse_resolve(
  *
  */
 void register_resolve(
-    client::Connection& conn, std::map<std::string, std::string> name, Address addr,
-    std::function<void(client::Connection&, bool, std::string)> on_register_resolve);
+    client::Connection& conn, const std::map<std::string, std::string>& name, const Address& addr,
+    std::function<void(client::Connection&, bool, std::string)>& on_register_resolve);
 
 /**
  * Unregisters a name -> address mapping.
@@ -97,7 +95,6 @@ void register_resolve(
  * contain an error_message.
  */
 void unregister_resolve(
-    client::Connection& conn, Address addr,
-    std::function<void(client::Connection&, bool, std::string)> on_unregister_resolve);
-} // namespace helpers
-} // namespace seanerbus
+    client::Connection& conn, const Address& addr,
+    std::function<void(client::Connection&, bool, std::string)>& on_unregister_resolve);
+} // namespace seanerbus::helpers

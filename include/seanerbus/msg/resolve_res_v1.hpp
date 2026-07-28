@@ -17,10 +17,7 @@
 #include <capnp/serialize.h>
 #include <seanerbus/msg/msg.capnp.h>
 
-namespace seanerbus
-
-{
-namespace msg
+namespace seanerbus::msg
 {
 
 /**
@@ -82,12 +79,11 @@ public:
         }
         auto res = capnp::messageToFlatArray(msg);
 
-        return std::make_pair(
-            (uint64_t)::MessageTypes::RESOLVE_RES_V1,
-            std::vector<std::byte>((std::byte*)res.begin(), (std::byte*)res.end()));
+        return std::make_pair((uint64_t)::MessageTypes::RESOLVE_RES_V1,
+                              std::vector<std::byte>(reinterpret_cast<std::byte*>(res.begin()),
+                                                     reinterpret_cast<std::byte*>(res.end())));
     }
 
     std::vector<Address> addrs;
 };
-} // namespace msg
-} // namespace seanerbus
+} // namespace seanerbus::msg

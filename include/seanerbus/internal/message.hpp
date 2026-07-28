@@ -58,7 +58,9 @@ struct Uuid
     {
         // expects format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx (32 hex digits + 4 dashes)
         if (s.size() != 36 || s[8] != '-' || s[13] != '-' || s[18] != '-' || s[23] != '-')
+        {
             throw std::invalid_argument("invalid UUID string");
+        }
 
         // upper = time_low (32) + time_mid (16) + time_hi (16)
         upper = (parse_hex(s.substr(0, 8)) << 32) | (parse_hex(s.substr(9, 4)) << 16) |
@@ -102,17 +104,25 @@ private:
     static uint64_t parse_hex(std::string_view part)
     {
         uint64_t val = 0;
-        for (char c : part)
+        for (const char c : part)
         {
             val <<= 4;
             if (c >= '0' && c <= '9')
+            {
                 val |= c - '0';
+            }
             else if (c >= 'a' && c <= 'f')
+            {
                 val |= c - 'a' + 10;
+            }
             else if (c >= 'A' && c <= 'F')
+            {
                 val |= c - 'A' + 10;
+            }
             else
+            {
                 throw std::invalid_argument("invalid UUID character");
+            }
         }
         return val;
     }
@@ -137,9 +147,7 @@ struct Address
     /**
      * Creates a new, random address
      */
-    Address() : u_(Uuid())
-    {
-    }
+    Address() = default;
 
     /**
      * Create an address from the given UUID
@@ -150,7 +158,7 @@ struct Address
     {
     }
 
-    explicit Address(std::string addr_str) : u_(addr_str)
+    explicit Address(std::string& addr_str) : u_(addr_str)
     {
     }
 
@@ -196,11 +204,14 @@ public:
     /**
      * Different constructors for different message types
      */
-    static Message subscribe(Address addr);
-    static Message publish(Address addr, std::pair<uint64_t, std::vector<std::byte>> payload);
-    static Message request(Address addr, std::pair<uint64_t, std::vector<std::byte>> payload);
-    static Message response(Message msg, std::pair<uint64_t, std::vector<std::byte>> payload);
-    static Message register_endpoint(Address addr);
+    static Message subscribe(const Address& addr);
+    static Message publish(const Address& addr,
+                           const std::pair<uint64_t, std::vector<std::byte>>& payload);
+    static Message request(const Address& addr,
+                           const std::pair<uint64_t, std::vector<std::byte>>& payload);
+    static Message response(const Message& msg,
+                            const std::pair<uint64_t, std::vector<std::byte>>& payload);
+    static Message register_endpoint(const Address& addr);
 
     static std::pair<size_t, Message> from_buf_capnp(kj::ArrayPtr<capnp::word> ptr);
     std::vector<std::byte> to_capnp_buf();

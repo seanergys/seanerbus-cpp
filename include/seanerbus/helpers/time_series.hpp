@@ -13,9 +13,7 @@
 
 #include <cstdint>
 
-namespace seanerbus
-{
-namespace helpers
+namespace seanerbus::helpers
 {
 /**
  * For the metric associated with addr, query data from timepoints start to end.
@@ -28,9 +26,9 @@ namespace helpers
  * request.
  *
  */
-void get_timeline(client::Connection& conn, Address addr, uint64_t start, uint64_t end,
+void get_timeline(client::Connection& conn, const Address& addr, uint64_t start, uint64_t end,
                   uint64_t interval_max,
-                  std::function<void(client::Connection&, msg::History)> on_timeline);
+                  const std::function<void(client::Connection&, msg::History)>& on_timeline);
 
 /**
  * Get ONE aggregate of information about the a metric in the time frame start to end.
@@ -45,7 +43,7 @@ void get_timeline(client::Connection& conn, Address addr, uint64_t start, uint64
  * aggregate request.
  *
  */
-void get_aggregate(client::Connection& conn, Address addr, uint64_t start, uint64_t end,
-                   std::function<void(client::Connection& conn, msg::Aggregate)> on_aggregate);
-} // namespace helpers
-} // namespace seanerbus
+void get_aggregate(
+    client::Connection& conn, const Address& addr, uint64_t start, uint64_t end,
+    const std::function<void(client::Connection& conn, msg::Aggregate)>& on_aggregate);
+} // namespace seanerbus::helpers
