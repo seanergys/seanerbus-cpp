@@ -54,9 +54,9 @@ void resolve(client::Connection& conn, const std::map<std::string, std::string>&
  * the result of the reverse resolve.
  *
  */
-void reverse_resolve(
-    client::Connection& conn, const Address& addr,
-    std::function<void(client::Connection&, std::map<std::string, std::string>)>& on_rev_resolve);
+void reverse_resolve(client::Connection& conn, const Address& addr,
+                     const std::function<void(client::Connection&,
+                                              std::map<std::string, std::string>)>& on_rev_resolve);
 
 /**
  * Registers a name to address mapping with the naming server.
@@ -81,7 +81,7 @@ void reverse_resolve(
  */
 void register_resolve(
     client::Connection& conn, const std::map<std::string, std::string>& name, const Address& addr,
-    std::function<void(client::Connection&, bool, std::string)>& on_register_resolve);
+    const std::function<void(client::Connection&, bool, std::string)>& on_register_resolve);
 
 /**
  * Unregisters a name -> address mapping.
@@ -96,5 +96,5 @@ void register_resolve(
  */
 void unregister_resolve(
     client::Connection& conn, const Address& addr,
-    std::function<void(client::Connection&, bool, std::string)>& on_unregister_resolve);
+    const std::function<void(client::Connection&, bool, std::string)>& on_unregister_resolve);
 } // namespace seanerbus::helpers
