@@ -6,12 +6,12 @@
 
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/client/simple_event_loop.hpp>
-#include <seanerbus/internal/message.hpp>
+#include <seanerbus/msg/message.hpp>
 
 #include <map>
 #include <string>
 
-namespace seanerbus::helpers
+namespace seanerbus::resolve
 {
 
 /**
@@ -22,17 +22,16 @@ namespace seanerbus::helpers
  *
  * A single resolve can lead to many returned addresses:
  *
- * If {{"node" : "*"}} is requested to be resolved, this will give every address of every node
- * (If such thing is defined in the naming service.
+ * If for example {{"node" : "*"}} is requested to be resolved, this will give every address of
+ * every node (If such thing is defined in the naming service)
  *
  * @param conn Connection to use for this resolve request.
  * @param name The name to be resolved
- * @param on_resolve void(Connection&, std::vector<Address>) callback to be called when the
- * resolution has finished
- *
+ * @param on_resolve callback to be called when the resolve has finished
  */
 void resolve(client::Connection& conn, const std::map<std::string, std::string>& name,
-             const std::function<void(client::Connection&, std::vector<Address>)>& on_resolve);
+             const std::function<void(client::Connection&,
+                                      Expected<std::vector<msg::Address>, Error>)>& on_resolve);
 
 /**
  * Does the inverse of resolve: translates an address (e.g. "46703055-ebbb-470a-8d89-6c006fd76ce5")
@@ -42,13 +41,14 @@ void resolve(client::Connection& conn, const std::map<std::string, std::string>&
  *
  * @param conn Connection to use for this request.
  * @param addr Address to get the name of
- * @param on_rev_resolve void(Connection&, std::map<std::string, std::string>) callback to call with
+ * @param on_rev_resolve  callback to call with
  * the result of the reverse resolve.
  *
  */
-void reverse_resolve(client::Connection& conn, const Address& addr,
-                     const std::function<void(client::Connection&,
-                                              std::map<std::string, std::string>)>& on_rev_resolve);
+void reverse_resolve(
+    client::Connection& conn, const msg::Address& addr,
+    const std::function<void(client::Connection&,
+                             Expected<std::map<std::string, std::string>, Error>)>& on_rev_resolve);
 
 /**
  * Registers a name to address mapping with the naming server.
@@ -66,14 +66,12 @@ void reverse_resolve(client::Connection& conn, const Address& addr,
  *
  * @param name The name to associate with the address
  * @param addr The address to associate with the name
- * @param on_register_resolve void(Connection&, bool, std::string) callback to call after the
- * registration. The boolean will tell if the register succeeded and if not the string will contain
- * an error_message.
- *
+ * @param on_register_resolve callback to call after the registration.
  */
 void register_resolve(
-    client::Connection& conn, const std::map<std::string, std::string>& name, const Address& addr,
-    const std::function<void(client::Connection&, bool, std::string)>& on_register_resolve);
+    client::Connection& conn, const std::map<std::string, std::string>& name,
+    const msg::Address& addr,
+    const std::function<void(client::Connection&, Expected<void, Error>)>& on_register_resolve);
 
 /**
  * Unregisters a name -> address mapping.
@@ -82,11 +80,9 @@ void register_resolve(
  * anymore
  *
  * @param addr The address to unregister.
- * @param on_unregister_resolve void(Connection&, bool, std::string) callback to call after the
- * unregistration. The boolean will tell if the unregister succeeded and if not the string will
- * contain an error_message.
+ * @param on_unregister_resolve  callback to call after the unregistration.
  */
 void unregister_resolve(
-    client::Connection& conn, const Address& addr,
-    const std::function<void(client::Connection&, bool, std::string)>& on_unregister_resolve);
+    client::Connection& conn, const msg::Address& addr,
+    const std::function<void(client::Connection&, Expected<void, Error>)>& on_unregister_resolve);
 } // namespace seanerbus::helpers

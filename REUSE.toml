@@ -10,8 +10,10 @@ path = [
 "Doxyfile",
 ".clang-format",
 "README.md",
+".clang-tidy",
 ".gitignore",
-"internal_schemas/internal.capnp"
+"demobus_schemas/demobus.capnp",
+"HACKING.md"
    ]
 SPDX-FileCopyrightText = "2026 SEANERGYS Partners <https://seanergys.eu>"
 SPDX-License-Identifier = "MIT"

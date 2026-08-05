@@ -12,23 +12,34 @@ add_subdirectory(lib/fmt)
 
 pkg_check_modules(capnp REQUIRED IMPORTED_TARGET capnp)
 
-add_library(seanerbus  "src/internal/message.cpp" "src/internal/error_payload.cpp" "src/time_series.cpp" "src/resolve.cpp")
+add_library(seanerbus
+    "src/client/connection.cpp" 
+    "src/client/simple_event_loop.cpp"
+    "src/backend/pub_sub/demobus/connection.cpp"
+    "src/backend/req_res/demobus/connection.cpp"
+    "src/backend/demobus/message.cpp" 
+    "src/backend/demobus/error_payload.cpp"
+    "src/backend/pub_sub/mock/connection.cpp"
+    "src/backend/req_res/mock/connection.cpp"
+    "src/backend/helper.cpp"
+    "src/helpers/time_series.cpp" 
+    "src/helpers/resolve.cpp")
 
 target_link_libraries(seanerbus  PkgConfig::capnp fmt::fmt-header-only)
 
-make_directory("${CMAKE_CURRENT_BINARY_DIR}/seanerbus/internal")
+make_directory("${CMAKE_CURRENT_BINARY_DIR}/seanerbus/demobus")
 make_directory("${CMAKE_CURRENT_BINARY_DIR}/seanerbus/msg")
 
 add_custom_command(
-    OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/seanerbus/internal/internal.capnp.c++"
+    OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/seanerbus/demobus/demobus.capnp.c++"
     COMMAND capnp compile 
-        "-oc++:seanerbus/internal" 
-        --src-prefix="${CMAKE_CURRENT_SOURCE_DIR}/internal_schemas/"
-        "${CMAKE_CURRENT_SOURCE_DIR}/internal_schemas/internal.capnp"
+        "-oc++:seanerbus/demobus" 
+        --src-prefix="${CMAKE_CURRENT_SOURCE_DIR}/demobus_schemas/"
+        "${CMAKE_CURRENT_SOURCE_DIR}/demobus_schemas/demobus.capnp"
     COMMENT "Generating Cap'n'Proto files"
     WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 
-add_custom_target(generate_capnp DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/seanerbus/internal/internal.capnp.c++")
+add_custom_target(generate_capnp DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/seanerbus/demobus/demobus.capnp.c++")
 add_dependencies(seanerbus generate_capnp)
 
 add_custom_command(
@@ -83,8 +94,8 @@ install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/seanerbus" # source direc
 
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/seanerbus/msg/msg.capnp.h"
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/seanerbus/msg)
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/seanerbus/internal/internal.capnp.h"
-    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/seanerbus/internal)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/seanerbus/demobus/demobus.capnp.h"
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/seanerbus/demobus)
 
 install(EXPORT SeanerbusTargets
     FILE SeanerbusTargets.cmake

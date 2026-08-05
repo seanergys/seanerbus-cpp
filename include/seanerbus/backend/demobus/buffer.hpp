@@ -4,7 +4,8 @@
 
 #pragma once
 
-#include <stdexcept>
+#include <seanerbus/helpers/noexcept.hpp>
+
 #include <vector>
 
 #include <cstddef>
@@ -18,7 +19,7 @@
 #define MAX_BUFFER_SIZE (1024ULL * 1024 * 1024)
 #endif
 
-namespace seanerbus::client
+namespace seanerbus::backend::demobus
 {
 
 /**
@@ -70,13 +71,15 @@ public:
      * there is remaining capacity.
      *
      */
-    void advance(size_t bytes)
+    [[nodiscard]] Expected<void, Error> advance(size_t bytes)
     {
         while (bytes >= remaining_capacity())
         {
-            grow();
+            RETURN_IF_ERROR(grow());
         }
         cursor_ += bytes;
+
+        return {};
     }
 
     /**
@@ -128,16 +131,18 @@ public:
      *
      * @param to_ingest Vector to e ingested into the Buffer.
      */
-    void ingest(const std::vector<std::byte>& to_ingest)
+    [[nodiscard]] Expected<void, Error> ingest(const std::vector<std::byte>& to_ingest)
     {
         while (to_ingest.size() > remaining_capacity())
         {
-            grow();
+            RETURN_IF_ERROR(grow());
         }
 
         memcpy(buffer_, to_ingest.data(), to_ingest.size());
 
-        advance(to_ingest.size());
+        RETURN_IF_ERROR(advance(to_ingest.size()));
+
+        return {};
     }
 
     /**
@@ -145,14 +150,16 @@ public:
      * to do with  the bytes bytes at the beginning of the buffer and that they are now free to be
      * reused.
      */
-    void consume(size_t bytes)
+    [[nodiscard]] Expected<void, Error> consume(size_t bytes)
     {
         if (bytes > cursor_)
         {
-            throw std::runtime_error("Can not consume more bytes than are in the buffer!");
+            return { Error("Can not consume more bytes than are in the buffer!") };
         }
         memmove(buffer_, buffer_ + bytes, cursor_ - bytes);
         cursor_ = cursor_ - bytes;
+
+        return {};
     }
 
     /**
@@ -163,15 +170,17 @@ public:
      *
      * The buffer can only grow until MAX_BUFFER_SIZE, per default one MiB.
      */
-    void grow()
+    [[nodiscard]] Expected<void, Error> grow()
     {
         buffer_ = reinterpret_cast<std::byte*>(realloc(buffer_, buffer_size_ * 2));
 
         if (buffer_size_ >= MAX_BUFFER_SIZE)
         {
-            throw std::runtime_error("Buffer too large");
+            return { Error("Buffer too large") };
         }
         buffer_size_ = buffer_size_ * 2;
+
+        return {};
     }
 
     ~Buffer()
@@ -188,4 +197,4 @@ private:
     size_t cursor_ = 0;
     size_t buffer_size_ = 1024;
 };
-} // namespace seanerbus::client
+} // namespace seanerbus::backend::demobus

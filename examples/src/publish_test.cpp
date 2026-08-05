@@ -10,23 +10,30 @@
 #include <unistd.h>
 
 #include "seanerbus/client/simple_event_loop.hpp"
-#include "seanerbus/internal/message.hpp"
+#include "seanerbus/helpers/noexcept.hpp"
 
 namespace
 {
 uint64_t tick = 0;
 double value = 0.0;
 
-seanerbus::Address addr;
+seanerbus::msg::Address addr;
 
-void on_publish(seanerbus::client::Connection& conn, seanerbus::client::ConnectionError err)
+void on_publish(seanerbus::client::Connection& conn,
+                seanerbus::Expected<void, seanerbus::Error> err)
 {
+    if (!err.ok())
+    {
+        std::cerr << "Publishing failed: {}" << err.unwrap_error().what();
+        conn.shutdown();
+        return;
+    }
     sleep(1);
     tick++;
     value++;
 
     std::cout << "Publishing time=" << tick << ", value=" << value << std::endl;
-    seanerbus::helpers::publish_time_value(conn, addr, tick, value, &on_publish);
+    seanerbus::time_series::publish_time_value(conn, addr, tick, value, &on_publish);
 }
 } // namespace
 int main(int argc, char** argv)
@@ -38,11 +45,16 @@ int main(int argc, char** argv)
     }
 
     // Connect to the server.
-    seanerbus::client::Connection conn("localhost", "5398");
+    seanerbus::client::Connection conn("demobus://localhost:5398", "demobus://localhost:5398");
 
-    addr = seanerbus::Address{ seanerbus::Uuid{ argv[1] } };
+    addr = seanerbus::msg::Address{ seanerbus::msg::Uuid{ argv[1] } };
 
-    on_publish(conn, seanerbus::client::ConnectionError::make_ok());
+    on_publish(conn, seanerbus::Expected<void, seanerbus::Error>());
 
-    seanerbus::client::SimpleEventLoop(conn).run();
+    auto res = seanerbus::client::SimpleEventLoop(conn).run();
+
+    if (!res.ok())
+    {
+        std::cerr << "publish_test failed: " << res.unwrap_error().what();
+    }
 }

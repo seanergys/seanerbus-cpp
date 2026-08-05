@@ -1,0 +1,120 @@
+// SPDX-FileCopyrightText: 2026 SEANERGYS Partners <https://seanergys.eu>
+//
+// SPDX-License-Identifier: MIT
+
+#include <seanerbus/client/connection.hpp>
+
+#include <seanerbus/backend/helper.hpp>
+
+namespace seanerbus::client
+{
+Connection::Connection(const std::string& pub_sub_endpoint, const std::string& req_res_endpoint)
+: pub_sub_conn_(backend::get_pub_sub_backend_for_url(*this, pub_sub_endpoint)),
+  req_res_conn_(backend::get_req_res_backend_for_url(*this, req_res_endpoint)),
+  epoll_(helpers::Epoll::create_instance().unwrap_ok())
+
+{
+    epoll_.add_fd(pub_sub_conn_->get_fd(), EPOLLIN).unwrap_ok();
+    epoll_.add_fd(req_res_conn_->get_fd(), EPOLLIN).unwrap_ok();
+}
+
+Connection::~Connection() = default;
+
+void Connection::publish(const msg::Message& msg,
+                         const std::function<void(Connection&, Expected<void, Error>)>& on_publish)
+{
+    pub_sub_conn_->publish(msg, on_publish);
+}
+
+void Connection::subscribe(
+    const msg::Address& address,
+    const std::function<void(Connection&, Expected<msg::Message, Error>)>& on_publish)
+{
+    pub_sub_conn_->subscribe(address, on_publish);
+}
+
+void Connection::register_endpoint(
+    const msg::Address& addr,
+    const std::function<void(seanerbus::client::Connection&, Expected<msg::Message, Error> msg)>&
+        on_request)
+{
+    req_res_conn_->register_endpoint(addr, on_request);
+}
+
+void Connection::respond_to(
+    const msg::Message& responding_to, const msg::Message& msg,
+    const std::function<void(Connection&, Expected<void, Error>)>& on_respond)
+{
+    req_res_conn_->respond_to(responding_to, msg, on_respond);
+}
+
+void Connection::request(
+    const msg::Message& message,
+    const std::function<void(Connection&, Expected<msg::Message, Error>)>& on_finish)
+{
+    req_res_conn_->request(message, on_finish);
+}
+
+void Connection::handle()
+{
+    auto res = epoll_.wait();
+
+    if (!res.ok())
+    {
+        shutdown(Unexpected(res.unwrap_error()));
+    }
+
+    auto ev = res.unwrap_ok();
+
+    if (!ev.has_value())
+    {
+        return;
+    }
+
+    if (ev->data.fd == pub_sub_conn_->get_fd())
+    {
+        pub_sub_conn_->handle();
+    }
+    else if (ev->data.fd == req_res_conn_->get_fd())
+    {
+        req_res_conn_->handle();
+    }
+}
+
+int Connection::get_fd() const
+{
+    return epoll_.epoll_fd();
+}
+
+backend::pub_sub::Connection& Connection::get_pub_sub_backend()
+{
+    return *pub_sub_conn_;
+}
+
+backend::req_res::Connection& Connection::get_req_res_backend()
+{
+    return *req_res_conn_;
+}
+
+void Connection::shutdown(Expected<void, Error> res)
+{
+    if (!in_shutdown_)
+    {
+        in_shutdown_ = true;
+        if (!res.ok())
+        {
+            auto err = res.unwrap_error();
+            pub_sub_conn_->shutdown(Unexpected(Error(err)));
+            req_res_conn_->shutdown(Unexpected(Error(err)));
+            res_ = std::make_optional(Expected<void, Error>(Error(err)));
+        }
+        else
+        {
+            pub_sub_conn_->shutdown(Expected<void, Error>());
+            req_res_conn_->shutdown(Expected<void, Error>());
+            res_ = std::make_optional(Expected<void, Error>());
+        }
+    }
+}
+
+} // namespace seanerbus::client

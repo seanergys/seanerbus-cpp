@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: 2026 SEANERGYS Partners <https://seanergys.eu>
+//
+// SPDX-License-Identifier: MIT
+
+#include <string>
+#include <vector>
+
+#include <cstddef>
+
+#include <seanerbus/demobus/demobus.capnp.h>
+
+namespace seanerbus::backend::demobus
+{
+/**
+ * If the DemoBUS broker runs into an Error (The user tries to request an address that does not
+ * exist)
+ *
+ * It answers with an ErrorPayload.
+ */
+struct ErrorPayload
+{
+    // Decodes the given payload as an ErrorPayload.
+    static ErrorPayload from_payload(std::vector<std::byte> payload);
+    // Encodes the ErrorPayload object as a payload.
+    std::vector<std::byte> to_payload() const;
+    // The DemoBUS ErrorKind of the error.
+    ::ErrorPayload::ErrorKind kind;
+    // A human readable error description
+    std::string str;
+};
+} // namespace seanerbus::backend::demobus
