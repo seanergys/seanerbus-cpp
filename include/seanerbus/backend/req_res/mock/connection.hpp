@@ -10,7 +10,7 @@
 
 #include <functional>
 
-namespace seanerbus::client
+namespace seanerbus::client::req_res
 {
 class Connection;
 }
@@ -21,7 +21,7 @@ namespace seanerbus::backend::req_res::mock
 class Connection : public seanerbus::backend::req_res::Connection
 {
 public:
-    Connection(client::Connection& conn);
+    Connection(client::req_res::Connection& conn);
 
     Connection(const Connection&) = delete;
     Connection& operator=(const Connection&) = delete;
@@ -35,16 +35,16 @@ public:
     ~Connection() override;
 
     void request(const msg::Message& message,
-                 const std::function<void(client::Connection&, Expected<msg::Message, Error>)>&
-                     on_finish) override;
+                 const std::function<void(client::req_res::Connection&,
+                                          Expected<msg::Message, Error>)>& on_finish) override;
 
-    void respond_to(
-        const msg::Message& responding_to, const msg::Message& message,
-        const std::function<void(client::Connection&, Expected<void, Error>)>& on_respond) override;
+    void respond_to(const msg::Message& responding_to, const msg::Message& message,
+                    const std::function<void(client::req_res::Connection&, Expected<void, Error>)>&
+                        on_respond) override;
 
     void register_endpoint(
         const msg::Address& addr,
-        const std::function<void(seanerbus::client::Connection&,
+        const std::function<void(seanerbus::client::req_res::Connection&,
                                  Expected<msg::Message, Error> msg)>& on_request) override;
 
     void shutdown(Expected<void, Error> err) override;
@@ -54,6 +54,6 @@ public:
 
 private:
     int fd_;
-    client::Connection& conn_;
+    client::req_res::Connection& conn_;
 };
 }; // namespace seanerbus::backend::req_res::mock

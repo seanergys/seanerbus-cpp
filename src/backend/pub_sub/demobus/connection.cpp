@@ -19,7 +19,7 @@ extern "C"
 namespace seanerbus::backend::pub_sub::demobus
 {
 
-Connection::Connection(const std::string& endpoint, client::Connection& conn)
+Connection::Connection(const std::string& endpoint, client::pub_sub::Connection& conn)
 : str_(endpoint, conn), epoll_(helpers::Epoll::create_instance().unwrap_ok()), conn_(conn)
 {
     epoll_.add_fd(str_.get_fd(), EPOLLIN).unwrap_ok();
@@ -90,18 +90,25 @@ void Connection::handle()
 
 void Connection::publish(
     const msg::Message& message,
-    const std::function<void(client::Connection&, Expected<void, Error>)>& on_publish)
+    const std::function<void(client::pub_sub::Connection&, Expected<void, Error>)>& on_publish)
 {
     str_.enqueue(backend::demobus::Message::publish(
                      message.address(), message.payload_type_as_int(), message.payload()),
-                 on_publish);
+                 [on_publish](auto& conn, Expected<void, Error> msg) {
+                     on_publish(reinterpret_cast<client::pub_sub::Connection&>(conn),
+                                std::move(msg));
+                 });
 }
 
-void Connection::subscribe(
-    const msg::Address& address,
-    const std::function<void(client::Connection&, Expected<msg::Message, Error>)>& on_publish)
+void Connection::subscribe(const msg::Address& address,
+                           const std::function<void(client::pub_sub::Connection&,
+                                                    Expected<msg::Message, Error>)>& on_publish)
 {
-    str_.enqueue(backend::demobus::Message::subscribe(address), on_publish);
+    str_.enqueue(backend::demobus::Message::subscribe(address),
+                 [on_publish](auto& conn, Expected<msg::Message, Error> msg) {
+                     on_publish(reinterpret_cast<client::pub_sub::Connection&>(conn),
+                                std::move(msg));
+                 });
 
     sub_cbs_.emplace(std::piecewise_construct, std::forward_as_tuple(address),
                      std::forward_as_tuple(on_publish));

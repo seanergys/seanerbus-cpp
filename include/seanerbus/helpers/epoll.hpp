@@ -84,6 +84,18 @@ public:
         return {};
     }
 
+    [[nodiscard]] Expected<void, Error>
+    delete_fd(int fd) // NOLINT(readability-make-member-function-const)
+    {
+
+        if (epoll_ctl(epoll_fd_, EPOLL_CTL_DEL, fd, nullptr) == -1)
+        {
+            return Unexpected(Error::from_errno());
+        }
+
+        return {};
+    }
+
     /**
      * Checks for file descriptors in the epoll instance with available events.
      *

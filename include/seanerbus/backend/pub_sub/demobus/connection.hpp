@@ -7,6 +7,7 @@
 #include <seanerbus/backend/demobus/buffered_stream.hpp>
 #include <seanerbus/backend/demobus/message.hpp>
 #include <seanerbus/backend/pub_sub/connection.hpp>
+#include <seanerbus/client/pub_sub/connection.hpp>
 #include <seanerbus/helpers/noexcept.hpp>
 #include <seanerbus/msg/message.hpp>
 
@@ -16,7 +17,7 @@
 
 #include "seanerbus/helpers/epoll.hpp"
 
-namespace seanerbus::client
+namespace seanerbus::client::pub_sub
 {
 class Connection;
 }
@@ -32,7 +33,7 @@ namespace seanerbus::backend::pub_sub::demobus
 class Connection : public seanerbus::backend::pub_sub::Connection
 {
 public:
-    Connection(const std::string& endpoint, client::Connection& conn);
+    Connection(const std::string& endpoint, client::pub_sub::Connection& conn);
 
     void handle() override;
 
@@ -40,23 +41,24 @@ public:
 
     int get_fd() const override;
 
-    void publish(
-        const msg::Message& message,
-        const std::function<void(client::Connection&, Expected<void, Error>)>& on_publish) override;
+    void publish(const msg::Message& message,
+                 const std::function<void(client::pub_sub::Connection&, Expected<void, Error>)>&
+                     on_publish) override;
 
     void subscribe(const msg::Address& address,
-                   const std::function<void(client::Connection&, Expected<msg::Message, Error>)>&
-                       on_publish) override;
+                   const std::function<void(client::pub_sub::Connection&,
+                                            Expected<msg::Message, Error>)>& on_publish) override;
 
 private:
     void handle(const seanerbus::backend::demobus::Message& msg);
 
     backend::demobus::BufferedStream str_;
     helpers::Epoll epoll_;
-    client::Connection& conn_;
+    client::pub_sub::Connection& conn_;
 
     bool in_shutdown_ = false;
-    std::map<msg::Address, std::function<void(client::Connection&, Expected<msg::Message, Error>)>>
+    std::map<msg::Address,
+             std::function<void(client::pub_sub::Connection&, Expected<msg::Message, Error>)>>
         sub_cbs_;
 };
 }; // namespace seanerbus::backend::pub_sub::demobus

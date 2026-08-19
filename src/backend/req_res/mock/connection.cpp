@@ -23,7 +23,7 @@ Connection& Connection::operator=(Connection&& other) noexcept
     return *this;
 }
 
-Connection::Connection(client::Connection& conn) : fd_(eventfd(0, 0)), conn_(conn)
+Connection::Connection(client::req_res::Connection& conn) : fd_(eventfd(0, 0)), conn_(conn)
 {
 }
 
@@ -44,22 +44,22 @@ int Connection::get_fd() const
     return fd_;
 }
 
-void Connection::request(
-    const msg::Message& message,
-    const std::function<void(client::Connection&, Expected<msg::Message, Error>)>& on_finish)
+void Connection::request(const msg::Message& message,
+                         const std::function<void(client::req_res::Connection&,
+                                                  Expected<msg::Message, Error>)>& on_finish)
 {
 }
 
 void Connection::respond_to(
     const msg::Message& responding_to, const msg::Message& message,
-    const std::function<void(client::Connection&, Expected<void, Error>)>& on_respond)
+    const std::function<void(client::req_res::Connection&, Expected<void, Error>)>& on_respond)
 {
 }
 
 void Connection::register_endpoint(
     const msg::Address& addr,
-    const std::function<void(seanerbus::client::Connection&, Expected<msg::Message, Error> msg)>&
-        on_request)
+    const std::function<void(seanerbus::client::req_res::Connection&,
+                             Expected<msg::Message, Error> msg)>& on_request)
 {
 }
 

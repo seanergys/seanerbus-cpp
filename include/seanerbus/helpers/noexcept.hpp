@@ -131,10 +131,26 @@ public:
     {
     }
 
+    Unexpected(const E& e) noexcept : cont_(e)
+    {
+    }
+
     Unexpected() = delete;
 
-    Unexpected(const Unexpected<E>& other) = delete;
-    Unexpected<E>& operator=(const Unexpected<E>&) = delete;
+    Unexpected(const Unexpected<E>& other) : cont_(other.cont_.get())
+    {
+    }
+
+    Unexpected<E>& operator=(const Unexpected<E>& other)
+    {
+        if (this == *other)
+        {
+            return *this;
+        }
+        cont_ = other.cont_;
+
+        return *this;
+    }
 
     Unexpected<E>& operator=(Unexpected<E>&& other) noexcept
     {
@@ -143,7 +159,7 @@ public:
         return *this;
     }
 
-    Unexpected(Unexpected<E>&& other) noexcept : cont_(other.cont_)
+    Unexpected(Unexpected<E>&& other) noexcept : cont_(std::move(other.cont_))
 
     {
     }
@@ -159,6 +175,16 @@ public:
             throw UnwrapErrorIfOkException();
         }
         return std::move(cont_.value());
+    }
+
+    E& get_error()
+    {
+        return cont_.value();
+    }
+
+    const E& get_error() const
+    {
+        return cont_.value();
     }
 
     ~Unexpected() = default;
@@ -189,6 +215,10 @@ public:
     {
     }
 
+    Expected(const Unexpected<E>& e) noexcept : cont_(e.get_error())
+    {
+    }
+
     /**
      * Construct an Expected from T, consuming it.
      *
@@ -198,11 +228,20 @@ public:
     {
     }
 
-    /**
-     * No copies, we don't know if the underlying T and E can be copied.
-     */
-    Expected(const Expected<T, E>&) = delete;
-    Expected<T, E>& operator=(const Expected<T, E>&) = delete;
+    Expected(const Expected<T, E>& other) : cont_(other.cont_)
+    {
+    }
+
+    Expected<T, E>& operator=(const Expected<T, E>& other)
+    {
+        if (this == *other)
+        {
+            return *this;
+        }
+        cont_ = other.cont_;
+
+        return *this;
+    }
 
     Expected(Expected<T, E>&& other) noexcept : cont_(std::move(other.cont_))
     {
@@ -237,6 +276,27 @@ public:
         return std::move(std::get<T>(cont_));
     }
 
+    T& get_ok()
+    {
+
+        if (std::holds_alternative<E>(cont_))
+        {
+            throw UnwrapOkIfErrorException{ std::get<E>(cont_) };
+        }
+
+        return std::get<T>(cont_);
+    }
+
+    const T& get_ok() const
+    {
+        if (std::holds_alternative<E>(cont_))
+        {
+            throw UnwrapOkIfErrorException{ std::get<E>(cont_) };
+        }
+
+        return std::get<T>(cont_);
+    }
+
     /**
      * Return the failure object if this Expected is !ok()
      *
@@ -250,6 +310,26 @@ public:
         }
 
         return std::move(std::get<E>(cont_));
+    }
+
+    E& get_error()
+    {
+        if (std::holds_alternative<T>(cont_))
+        {
+            throw UnwrapErrorIfOkException();
+        }
+
+        return std::get<E>(cont_);
+    }
+
+    const E& get_error() const
+    {
+        if (std::holds_alternative<T>(cont_))
+        {
+            throw UnwrapErrorIfOkException();
+        }
+
+        return std::get<E>(cont_);
     }
 
     Expected() = delete;
@@ -282,6 +362,9 @@ public:
     {
     }
 
+    Expected(const Unexpected<E>& e) noexcept : cont_(e.get_error())
+    {
+    }
     /**
      * Construct an Expected from T, consuming it.
      *
@@ -292,8 +375,21 @@ public:
     /**
      * No copies, we don't know if the underlying T and E can be copied.
      */
-    Expected(const Expected<void, E>&) = delete;
-    Expected<void, E>& operator=(const Expected<void, E>&) = delete;
+    Expected(const Expected<void, E>& other) : cont_(other.cont_)
+    {
+    }
+
+    Expected<void, E>& operator=(const Expected<void, E>& other)
+    {
+        if (this == *other)
+        {
+            return *this;
+        }
+
+        this->cont_ = other.cont_;
+
+        return *this;
+    }
 
     Expected(Expected<void, E>&& other) noexcept : cont_(std::move(other.cont_))
     {
@@ -323,6 +419,14 @@ public:
         }
     }
 
+    void get_ok()
+    {
+        if (cont_.has_value())
+        {
+            throw UnwrapOkIfErrorException{ cont_.value() };
+        }
+    }
+
     /**
      * Return the failure object if this Expected is !ok()
      *
@@ -336,6 +440,26 @@ public:
         }
 
         return std::move(cont_.value());
+    }
+
+    E& get_error()
+    {
+        if (!cont_.has_value())
+        {
+            throw UnwrapErrorIfOkException();
+        }
+
+        return cont_.value();
+    }
+
+    const E& get_error() const
+    {
+        if (!cont_.has_value())
+        {
+            throw UnwrapErrorIfOkException();
+        }
+
+        return cont_.value();
     }
 
     ~Expected() = default;

@@ -4,8 +4,7 @@
 
 #pragma once
 
-#include <seanerbus/client/connection.hpp>
-#include <seanerbus/client/simple_event_loop.hpp>
+#include <seanerbus/client/req_res/connection.hpp>
 #include <seanerbus/msg/message.hpp>
 
 #include <map>
@@ -29,8 +28,8 @@ namespace seanerbus::resolve
  * @param name The name to be resolved
  * @param on_resolve callback to be called when the resolve has finished
  */
-void resolve(client::Connection& conn, const std::map<std::string, std::string>& name,
-             const std::function<void(client::Connection&,
+void resolve(client::req_res::Connection& conn, const std::map<std::string, std::string>& name,
+             const std::function<void(client::req_res::Connection&,
                                       Expected<std::vector<msg::Address>, Error>)>& on_resolve);
 
 /**
@@ -46,8 +45,8 @@ void resolve(client::Connection& conn, const std::map<std::string, std::string>&
  *
  */
 void reverse_resolve(
-    client::Connection& conn, const msg::Address& addr,
-    const std::function<void(client::Connection&,
+    client::req_res::Connection& conn, const msg::Address& addr,
+    const std::function<void(client::req_res::Connection&,
                              Expected<std::map<std::string, std::string>, Error>)>& on_rev_resolve);
 
 /**
@@ -68,10 +67,10 @@ void reverse_resolve(
  * @param addr The address to associate with the name
  * @param on_register_resolve callback to call after the registration.
  */
-void register_resolve(
-    client::Connection& conn, const std::map<std::string, std::string>& name,
-    const msg::Address& addr,
-    const std::function<void(client::Connection&, Expected<void, Error>)>& on_register_resolve);
+void register_resolve(client::req_res::Connection& conn,
+                      const std::map<std::string, std::string>& name, const msg::Address& addr,
+                      const std::function<void(client::req_res::Connection&,
+                                               Expected<void, Error>)>& on_register_resolve);
 
 /**
  * Unregisters a name -> address mapping.
@@ -82,7 +81,7 @@ void register_resolve(
  * @param addr The address to unregister.
  * @param on_unregister_resolve  callback to call after the unregistration.
  */
-void unregister_resolve(
-    client::Connection& conn, const msg::Address& addr,
-    const std::function<void(client::Connection&, Expected<void, Error>)>& on_unregister_resolve);
+void unregister_resolve(client::req_res::Connection& conn, const msg::Address& addr,
+                        const std::function<void(client::req_res::Connection&,
+                                                 Expected<void, Error>)>& on_unregister_resolve);
 } // namespace seanerbus::helpers

@@ -14,7 +14,7 @@
 namespace seanerbus::backend
 {
 std::unique_ptr<backend::pub_sub::Connection>
-get_pub_sub_backend_for_url(client::Connection& conn, const std::string& endpoint)
+get_pub_sub_backend_for_url(client::pub_sub::Connection& conn, const std::string& endpoint)
 {
     // TODO: EVIL EVIL EVIL URL with regex parse bs.
     // Replace in the real release with:
@@ -41,7 +41,7 @@ get_pub_sub_backend_for_url(client::Connection& conn, const std::string& endpoin
 }
 
 std::unique_ptr<backend::req_res::Connection>
-get_req_res_backend_for_url(client::Connection& conn, const std::string& endpoint)
+get_req_res_backend_for_url(client::req_res::Connection& conn, const std::string& endpoint)
 {
     // TODO: EVIL EVIL EVIL URL with regex parse bs.
     // Replace in the real release with:

@@ -19,7 +19,7 @@ extern "C"
 
 namespace
 {
-void req_handler(seanerbus::client::Connection& conn,
+void req_handler(seanerbus::client::req_res::Connection& conn,
                  seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error> res)
 {
 
@@ -66,7 +66,7 @@ int main(int argc, char** argv)
     auto addr = seanerbus::msg::Address{ seanerbus::msg::Uuid{ argv[1] } };
 
     // Connect to the server.
-    seanerbus::client::Connection conn("demobus://localhost:5398", "demobus://localhost:5398");
+    seanerbus::client::req_res::Connection conn("demobus://localhost:5398");
 
     seanerbus::msg::MessageBuilder<HelloWorldReqV1> bd;
 
@@ -74,13 +74,15 @@ int main(int argc, char** argv)
 
     conn.request(bd.to_message(addr), req_handler);
 
-    seanerbus::client::SimpleEventLoop sel(conn);
+    seanerbus::client::SimpleEventLoop sel;
 
-    auto res = sel.run();
+    sel.register_req_res_connection(conn);
 
-    if (!res.ok())
+    sel.run();
+
+    if (!conn.result().ok())
     {
-        std::cerr << "./request_test failed: " << res.unwrap_error().what();
+        std::cerr << "./request_test failed: " << conn.result().get_error().what();
     }
 
     return 0;

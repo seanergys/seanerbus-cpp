@@ -5,7 +5,7 @@
 #include <seanerbus/backend/req_res/demobus/connection.hpp>
 
 #include <seanerbus/backend/demobus/error_payload.hpp>
-#include <seanerbus/client/connection.hpp>
+#include <seanerbus/client/req_res/connection.hpp>
 #include <seanerbus/helpers/epoll.hpp>
 #include <seanerbus/helpers/noexcept.hpp>
 
@@ -16,8 +16,9 @@ extern "C"
 
 namespace seanerbus::backend::req_res::demobus
 {
-Connection::Connection(const std::string& endpoint, client::Connection& conn)
-: str_(endpoint, conn), epoll_(helpers::Epoll::create_instance().unwrap_ok()), conn_(conn)
+Connection::Connection(const std::string& endpoint, client::req_res::Connection& conn)
+: str_(endpoint, reinterpret_cast<client::Connection&>(conn)),
+  epoll_(helpers::Epoll::create_instance().unwrap_ok()), conn_(conn)
 {
     epoll_.add_fd(str_.get_fd(), EPOLLIN).unwrap_ok();
 }
@@ -84,14 +85,16 @@ void Connection::handle()
     }
 }
 
-void Connection::request(
-    const msg::Message& message,
-    const std::function<void(client::Connection&, Expected<msg::Message, Error>)>& on_finish)
+void Connection::request(const msg::Message& message,
+                         const std::function<void(client::req_res::Connection&,
+                                                  Expected<msg::Message, Error>)>& on_finish)
 {
     auto msg = backend::demobus::Message::request(message.address(), message.payload_type_as_int(),
                                                   message.payload(), message.matching_id());
 
-    str_.enqueue(std::move(msg), on_finish);
+    str_.enqueue(std::move(msg), [on_finish](auto& conn, Expected<msg::Message, Error> msg) {
+        on_finish(reinterpret_cast<client::req_res::Connection&>(conn), std::move(msg));
+    });
 
     res_cbs_.emplace(std::piecewise_construct, std::forward_as_tuple(message.matching_id()),
                      std::forward_as_tuple(on_finish));
@@ -99,22 +102,29 @@ void Connection::request(
 
 void Connection::respond_to(
     const msg::Message& responding_to, const msg::Message& message,
-    const std::function<void(client::Connection&, Expected<void, Error>)>& on_respond)
+    const std::function<void(client::req_res::Connection&, Expected<void, Error>)>& on_respond)
 {
-    str_.enqueue(backend::demobus::Message::response(
-                     responding_to.address(), message.payload_type_as_int(), message.payload(),
-                     responding_to.matching_id(), open_requests_.at(responding_to.matching_id())),
-                 on_respond);
+    str_.enqueue(
+        backend::demobus::Message::response(responding_to.address(), message.payload_type_as_int(),
+                                            message.payload(), responding_to.matching_id(),
+                                            open_requests_.at(responding_to.matching_id())),
+        [on_respond](auto& conn, Expected<void, Error> msg) {
+            on_respond(reinterpret_cast<client::req_res::Connection&>(conn), std::move(msg));
+        });
 
     open_requests_.erase(responding_to.matching_id());
 }
 
 void Connection::register_endpoint(
     const msg::Address& addr,
-    const std::function<void(seanerbus::client::Connection&, Expected<msg::Message, Error> msg)>&
-        on_request)
+    const std::function<void(seanerbus::client::req_res::Connection&,
+                             Expected<msg::Message, Error> msg)>& on_request)
 {
-    str_.enqueue(backend::demobus::Message::register_endpoint(addr), on_request);
+    str_.enqueue(backend::demobus::Message::register_endpoint(addr),
+                 [on_request](auto& conn, Expected<msg::Message, Error> msg) {
+                     on_request(reinterpret_cast<client::req_res::Connection&>(conn),
+                                std::move(msg));
+                 });
 
     req_cbs_.emplace(std::piecewise_construct, std::forward_as_tuple(addr),
                      std::forward_as_tuple(on_request));

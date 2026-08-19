@@ -13,7 +13,8 @@ add_subdirectory(lib/fmt)
 pkg_check_modules(capnp REQUIRED IMPORTED_TARGET capnp)
 
 add_library(seanerbus
-    "src/client/connection.cpp" 
+    "src/client/pub_sub/connection.cpp" 
+    "src/client/req_res/connection.cpp" 
     "src/client/simple_event_loop.cpp"
     "src/backend/pub_sub/demobus/connection.cpp"
     "src/backend/req_res/demobus/connection.cpp"

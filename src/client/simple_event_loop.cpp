@@ -6,6 +6,8 @@
 
 #include <sys/epoll.h>
 
+#include "seanerbus/client/pub_sub/connection.hpp"
+#include "seanerbus/client/req_res/connection.hpp"
 #include "seanerbus/helpers/epoll.hpp"
 
 extern "C"
@@ -18,9 +20,7 @@ namespace seanerbus::client
 /**
  * Creates a new SimpleEventLoop that handles the given connection
  */
-SimpleEventLoop::SimpleEventLoop(Connection& connection)
-: connection_(connection), on_sigint_(default_sigint_handler), on_timeout_(default_timeout_handler),
-  epoll_(helpers::Epoll::create_instance().unwrap_ok())
+SimpleEventLoop::SimpleEventLoop() : epoll_(helpers::Epoll::create_instance().unwrap_ok())
 {
     sigset_t mask;
     sigemptyset(&mask);
@@ -33,50 +33,51 @@ SimpleEventLoop::SimpleEventLoop(Connection& connection)
     signal_fd_ = signalfd(-1, &mask, 0);
 
     epoll_.add_fd(signal_fd_, EPOLLIN).unwrap_ok();
-    epoll_.add_fd(connection_.get_fd(), EPOLLIN).unwrap_ok();
 }
 
-/**
- * Register a handler for SIGINT (Ctrl-C)
- *
- * The default shutsdown the event loop.
- *
- * @param on_sigint a void func(Connection&) function which is called on SIGINT
- */
-void SimpleEventLoop::register_on_sigint(std::function<void(Connection&)>& on_sigint)
+void SimpleEventLoop::register_pub_sub_connection(pub_sub::Connection& conn)
 {
-    on_sigint_ = on_sigint;
+    pub_sub_conn_ = conn;
+
+    epoll_.add_fd(pub_sub_conn_.value().get().get_fd(), EPOLLIN).unwrap_ok();
 }
 
-/**
- * Register a handler for poll timeouts.
- *
- * The default handler does nothing.
- *
- * @param on_timeout a void func(Connection&) function which is called on poll() timeout
- */
-void SimpleEventLoop::register_on_timeout(std::function<void(Connection&)>& on_timeout)
+void SimpleEventLoop::register_req_res_connection(req_res::Connection& conn)
 {
-    on_timeout_ = on_timeout;
+    req_res_conn_ = conn;
+    epoll_.add_fd(req_res_conn_.value().get().get_fd(), EPOLLIN).unwrap_ok();
 }
 
-/**
- * Runs the event-loop, effectively poll()-ing on the underlying fd and notifying try_read() and
- * try_write() when it is appropriate.
- */
-[[nodiscard]] Expected<void, Error> SimpleEventLoop::run()
+void SimpleEventLoop::run()
 {
     while (true)
     {
-        if (connection_.is_shutdown())
-        {
-            return connection_.result();
-        }
         auto res = epoll_.wait_blocking();
 
         if (!res.unwrap_ok())
         {
-            connection_.shutdown(Unexpected(res.unwrap_error()));
+            if (pub_sub_conn_.has_value())
+            {
+                pub_sub_conn_->get().shutdown(Unexpected(res.unwrap_error()));
+            }
+            if (req_res_conn_.has_value())
+            {
+                pub_sub_conn_->get().shutdown(Unexpected(res.unwrap_error()));
+            }
+        }
+        if (pub_sub_conn_.has_value() && pub_sub_conn_->get().is_shutdown())
+        {
+            epoll_.delete_fd(pub_sub_conn_->get().get_fd()).unwrap_ok();
+        }
+        if (req_res_conn_.has_value() && req_res_conn_->get().is_shutdown())
+        {
+            epoll_.delete_fd(req_res_conn_->get().get_fd()).unwrap_ok();
+        }
+
+        if ((!pub_sub_conn_.has_value() || pub_sub_conn_->get().is_shutdown()) &&
+            (!req_res_conn_.has_value() || req_res_conn_->get().is_shutdown()))
+        {
+            return;
         }
 
         auto fd = res.unwrap_ok();
@@ -88,11 +89,18 @@ void SimpleEventLoop::register_on_timeout(std::function<void(Connection&)>& on_t
 
         if (fd.value().data.fd == signal_fd_)
         {
-            on_sigint_(connection_);
+            sigint_handler();
         }
         else
         {
-            connection_.handle();
+            if (pub_sub_conn_.has_value() && pub_sub_conn_->get().get_fd() == fd.value().data.fd)
+            {
+                pub_sub_conn_->get().handle();
+            }
+            if (req_res_conn_.has_value() && req_res_conn_->get().get_fd() == fd.value().data.fd)
+            {
+                req_res_conn_->get().handle();
+            }
         }
     }
 }

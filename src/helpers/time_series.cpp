@@ -19,8 +19,9 @@ namespace seanerbus::time_series
 
 namespace
 {
-void get_timeline_res(seanerbus::client::Connection& conn, Expected<msg::Message, Error> msg,
-                      const std::function<void(client::Connection&,
+void get_timeline_res(seanerbus::client::req_res::Connection& conn,
+                      Expected<msg::Message, Error> msg,
+                      const std::function<void(client::req_res::Connection&,
                                                Expected<time_series::History, Error>)>& on_timeline)
 {
     if (!msg.ok())
@@ -56,15 +57,15 @@ void get_timeline_res(seanerbus::client::Connection& conn, Expected<msg::Message
 } // namespace
 
 void get_timeline(
-    client::Connection& conn, const msg::Address& addr, uint64_t start, uint64_t end,
+    client::req_res::Connection& conn, const msg::Address& addr, uint64_t start, uint64_t end,
     uint64_t interval_max,
-    const std::function<void(client::Connection&, Expected<History, Error>)>& on_timeline)
+    const std::function<void(client::req_res::Connection&, Expected<History, Error>)>& on_timeline)
 {
     // First step: resolve address of database daemon
     resolve::resolve(
         conn, { { "service", "time_series_db" } },
-        [addr, start, end, interval_max,
-         &on_timeline](client::Connection& conn, Expected<std::vector<msg::Address>, Error> res) {
+        [addr, start, end, interval_max, &on_timeline](
+            client::req_res::Connection& conn, Expected<std::vector<msg::Address>, Error> res) {
             if (!res.ok())
             {
                 on_timeline(conn, Unexpected(res.unwrap_error()));
@@ -91,7 +92,7 @@ void get_timeline(
             addr.to_capnp(addr_builder);
 
             conn.request(msg_builder.to_message(db_addr),
-                         [on_timeline](seanerbus::client::Connection& conn,
+                         [on_timeline](seanerbus::client::req_res::Connection& conn,
                                        Expected<msg::Message, Error> msg) {
                              get_timeline_res(conn, std::move(msg), on_timeline);
                          });
@@ -100,9 +101,10 @@ void get_timeline(
 
 namespace
 {
-void get_aggregate_res(
-    seanerbus::client::Connection& conn, Expected<msg::Message, Error> res,
-    const std::function<void(client::Connection& conn, Expected<Aggregate, Error>)>& on_aggregate)
+void get_aggregate_res(seanerbus::client::req_res::Connection& conn,
+                       Expected<msg::Message, Error> res,
+                       const std::function<void(client::req_res::Connection& conn,
+                                                Expected<Aggregate, Error>)>& on_aggregate)
 {
 
     if (!res.ok())
@@ -141,13 +143,14 @@ void get_aggregate_res(
 }
 } // namespace
 
-void get_aggregate(
-    client::Connection& conn, const msg::Address& addr, uint64_t start, uint64_t end,
-    const std::function<void(client::Connection& conn, Expected<Aggregate, Error>)>& on_aggregate)
+void get_aggregate(client::req_res::Connection& conn, const msg::Address& addr, uint64_t start,
+                   uint64_t end,
+                   const std::function<void(client::req_res::Connection& conn,
+                                            Expected<Aggregate, Error>)>& on_aggregate)
 {
     resolve::resolve(
         conn, { { "service", "time_series_db" } },
-        [addr, start, end, on_aggregate](client::Connection& conn,
+        [addr, start, end, on_aggregate](client::req_res::Connection& conn,
                                          Expected<std::vector<msg::Address>, Error> res) {
             if (!res.ok())
             {
@@ -181,8 +184,8 @@ void get_aggregate(
 }
 
 void publish_time_value(
-    client::Connection& conn, const msg::Address& addr, uint64_t time, double value,
-    const std::function<void(client::Connection&, Expected<void, Error>)>& on_publish)
+    client::pub_sub::Connection& conn, const msg::Address& addr, uint64_t time, double value,
+    const std::function<void(client::pub_sub::Connection&, Expected<void, Error>)>& on_publish)
 {
     msg::MessageBuilder<TimeValueV1> msg_builder;
 

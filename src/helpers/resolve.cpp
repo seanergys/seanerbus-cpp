@@ -4,7 +4,7 @@
 
 #include <seanerbus/helpers/resolve.hpp>
 
-#include <seanerbus/client/connection.hpp>
+#include <seanerbus/client/req_res/connection.hpp>
 
 #include <capnp/message.h>
 #include <seanerbus/msg/msg.capnp.h>
@@ -14,9 +14,9 @@ namespace seanerbus::resolve
 namespace
 {
 void resolve_res_fn(
-    seanerbus::client::Connection& conn, Expected<msg::Message, Error> res,
-    const std::function<void(client::Connection&, Expected<std::vector<msg::Address>, Error>)>&
-        on_resolve)
+    seanerbus::client::req_res::Connection& conn, Expected<msg::Message, Error> res,
+    const std::function<void(client::req_res::Connection&,
+                             Expected<std::vector<msg::Address>, Error>)>& on_resolve)
 {
 
     if (!res.ok())
@@ -41,8 +41,8 @@ void resolve_res_fn(
 }
 } // namespace
 
-void resolve(client::Connection& conn, const std::map<std::string, std::string>& name,
-             const std::function<void(client::Connection&,
+void resolve(client::req_res::Connection& conn, const std::map<std::string, std::string>& name,
+             const std::function<void(client::req_res::Connection&,
                                       Expected<std::vector<msg::Address>, Error>)>& on_resolve)
 {
     msg::MessageBuilder<ResolveReqV1> req;
@@ -66,8 +66,8 @@ void resolve(client::Connection& conn, const std::map<std::string, std::string>&
 namespace
 {
 void reverse_resolve_res_fn(
-    client::Connection& conn, Expected<msg::Message, Error> msg,
-    const std::function<void(client::Connection&,
+    client::req_res::Connection& conn, Expected<msg::Message, Error> msg,
+    const std::function<void(client::req_res::Connection&,
                              Expected<std::map<std::string, std::string>, Error>)>& on_rev_resolve)
 {
 
@@ -93,8 +93,8 @@ void reverse_resolve_res_fn(
 } // namespace
 
 void reverse_resolve(
-    client::Connection& conn, const msg::Address& addr,
-    const std::function<void(client::Connection&,
+    client::req_res::Connection& conn, const msg::Address& addr,
+    const std::function<void(client::req_res::Connection&,
                              Expected<std::map<std::string, std::string>, Error>)>& on_rev_resolve)
 {
 
@@ -111,9 +111,9 @@ void reverse_resolve(
 
 namespace
 {
-void register_resolve_res_fn(
-    client::Connection& conn, Expected<msg::Message, Error> msg,
-    const std::function<void(client::Connection&, Expected<void, Error>)>& on_register_resolve)
+void register_resolve_res_fn(client::req_res::Connection& conn, Expected<msg::Message, Error> msg,
+                             const std::function<void(client::req_res::Connection&,
+                                                      Expected<void, Error>)>& on_register_resolve)
 {
 
     if (!msg.ok())
@@ -140,10 +140,10 @@ void register_resolve_res_fn(
 }
 } // namespace
 
-void register_resolve(
-    client::Connection& conn, const std::map<std::string, std::string>& name,
-    const msg::Address& addr,
-    const std::function<void(client::Connection&, Expected<void, Error>)>& on_register_resolve)
+void register_resolve(client::req_res::Connection& conn,
+                      const std::map<std::string, std::string>& name, const msg::Address& addr,
+                      const std::function<void(client::req_res::Connection&,
+                                               Expected<void, Error>)>& on_register_resolve)
 {
 
     msg::MessageBuilder<RegisterResolveReqV1> msg_builder;
@@ -170,8 +170,9 @@ void register_resolve(
 namespace
 {
 void unregister_resolve_res_fn(
-    client::Connection& conn, Expected<msg::Message, Error> msg,
-    const std::function<void(client::Connection&, Expected<void, Error>)>& on_unregister_resolve)
+    client::req_res::Connection& conn, Expected<msg::Message, Error> msg,
+    const std::function<void(client::req_res::Connection&, Expected<void, Error>)>&
+        on_unregister_resolve)
 {
     if (!msg.ok())
     {
@@ -195,9 +196,9 @@ void unregister_resolve_res_fn(
 }
 } // namespace
 
-void unregister_resolve(
-    client::Connection& conn, const msg::Address& addr,
-    const std::function<void(client::Connection&, Expected<void, Error>)>& on_unregister_resolve)
+void unregister_resolve(client::req_res::Connection& conn, const msg::Address& addr,
+                        const std::function<void(client::req_res::Connection&,
+                                                 Expected<void, Error>)>& on_unregister_resolve)
 {
     msg::MessageBuilder<::UnregisterResolveReqV1> msg_builder;
 

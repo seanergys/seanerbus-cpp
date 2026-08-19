@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-#include <seanerbus/client/connection.hpp>
+#include <seanerbus/client/pub_sub/connection.hpp>
 #include <seanerbus/helpers/time_series.hpp>
 
 #include <iostream>
@@ -19,7 +19,7 @@ double value = 0.0;
 
 seanerbus::msg::Address addr;
 
-void on_publish(seanerbus::client::Connection& conn,
+void on_publish(seanerbus::client::pub_sub::Connection& conn,
                 seanerbus::Expected<void, seanerbus::Error> err)
 {
     if (!err.ok())
@@ -45,16 +45,19 @@ int main(int argc, char** argv)
     }
 
     // Connect to the server.
-    seanerbus::client::Connection conn("demobus://localhost:5398", "demobus://localhost:5398");
+    seanerbus::client::pub_sub::Connection conn("demobus://localhost:5398");
 
     addr = seanerbus::msg::Address{ seanerbus::msg::Uuid{ argv[1] } };
 
     on_publish(conn, seanerbus::Expected<void, seanerbus::Error>());
 
-    auto res = seanerbus::client::SimpleEventLoop(conn).run();
+    seanerbus::client::SimpleEventLoop sl;
 
-    if (!res.ok())
+    sl.register_pub_sub_connection(conn);
+
+    sl.run();
+    if (!conn.result().ok())
     {
-        std::cerr << "publish_test failed: " << res.unwrap_error().what();
+        std::cerr << "publish_test failed: " << conn.result().get_error().what();
     }
 }

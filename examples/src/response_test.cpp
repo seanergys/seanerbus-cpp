@@ -12,7 +12,7 @@
 
 namespace
 {
-void res_handler(seanerbus::client::Connection& conn,
+void res_handler(seanerbus::client::req_res::Connection& conn,
                  seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error> res)
 {
     if (!res.ok())
@@ -60,16 +60,18 @@ int main(int argc, char** argv)
     auto addr = seanerbus::msg::Address{ seanerbus::msg::Uuid{ argv[1] } };
 
     // Connect to the server.
-    seanerbus::client::Connection conn("demobus://localhost:5398", "demobus://localhost:5398");
+    seanerbus::client::req_res::Connection conn("demobus://localhost:5398");
 
     conn.register_endpoint(addr, res_handler);
 
-    seanerbus::client::SimpleEventLoop sel(conn);
-    auto res = sel.run();
+    seanerbus::client::SimpleEventLoop sel;
 
-    if (!res.ok())
+    sel.register_req_res_connection(conn);
+    sel.run();
+
+    if (!conn.result().ok())
     {
-        std::cerr << "Error while running response_test: " << res.unwrap_error().what();
+        std::cerr << "Error while running response_test: " << conn.result().get_error().what();
     }
 
     return 0;

@@ -4,9 +4,12 @@
 
 #pragma once
 
-#include <seanerbus/client/connection.hpp>
+#include <seanerbus/client/pub_sub/connection.hpp>
+#include <seanerbus/client/req_res/connection.hpp>
+#include <seanerbus/helpers/epoll.hpp>
 
-#include "seanerbus/helpers/epoll.hpp"
+#include <functional>
+#include <optional>
 
 extern "C"
 {
@@ -26,7 +29,7 @@ public:
     /**
      * Creates a new SimpleEventLoop that handles the given connection
      */
-    SimpleEventLoop(Connection& connection);
+    SimpleEventLoop();
 
     SimpleEventLoop(SimpleEventLoop&) = delete;
     SimpleEventLoop(SimpleEventLoop&&) = delete;
@@ -35,46 +38,36 @@ public:
     SimpleEventLoop& operator=(SimpleEventLoop&&) = delete;
     virtual ~SimpleEventLoop() = default;
 
-    /**
-     * Register a handler for SIGINT (Ctrl-C)
-     *
-     * The default shutsdown the event loop.
-     *
-     * @param on_sigint a void func(Connection&) function which is called on SIGINT
-     */
-    void register_on_sigint(std::function<void(Connection&)>& on_sigint);
-
-    /**
-     * Register a handler for poll timeouts.
-     *
-     * The default handler does nothing.
-     *
-     * @param on_timeout a void func(Connection&) function which is called on poll() timeout
-     */
-    void register_on_timeout(std::function<void(Connection&)>& on_timeout);
-
+    void register_pub_sub_connection(pub_sub::Connection& conn);
+    void register_req_res_connection(req_res::Connection& conn);
     /**
      * Runs the event-loop, effectively poll()-ing on the underlying fd and notifying try_read() and
      * try_write() when it is appropriate.
      */
-    [[nodiscard]] Expected<void, Error> run();
+    void run();
 
 private:
-    static void default_sigint_handler(Connection& conn)
+    virtual void sigint_handler()
     {
-        conn.shutdown(Expected<void, Error>());
+        if (pub_sub_conn_.has_value())
+        {
+            pub_sub_conn_.value().get().shutdown(Expected<void, Error>());
+        }
+        if (req_res_conn_.has_value())
+        {
+            req_res_conn_.value().get().shutdown(Expected<void, Error>());
+        }
     }
 
-    static void default_timeout_handler(Connection& conn [[maybe_unused]])
+    static void timeout_handler()
     {
     }
 
     int signal_fd_ = -1;
-    Connection& connection_;
+
+    std::optional<std::reference_wrapper<pub_sub::Connection>> pub_sub_conn_ = std::nullopt;
+    std::optional<std::reference_wrapper<req_res::Connection>> req_res_conn_ = std::nullopt;
 
     helpers::Epoll epoll_;
-
-    std::function<void(Connection&)> on_sigint_;
-    std::function<void(Connection&)> on_timeout_;
 };
 } // namespace seanerbus
