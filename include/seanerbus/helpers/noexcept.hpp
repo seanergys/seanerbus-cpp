@@ -365,6 +365,7 @@ public:
     Expected(const Unexpected<E>& e) noexcept : cont_(e.get_error())
     {
     }
+
     /**
      * Construct an Expected from T, consuming it.
      *
