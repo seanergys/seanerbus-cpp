@@ -48,3 +48,9 @@ build-cpp:
     - cd ../cmake_config_build_test
     - cmake . -DCMAKE_PREFIX_PATH=../../install_seanerbus
     - make -j4
+    - cd ../../examples
+    - mkdir build
+    - cd build
+    - cmake .. 
+    - make -j4
+

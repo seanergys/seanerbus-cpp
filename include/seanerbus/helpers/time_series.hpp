@@ -4,10 +4,11 @@
 
 #pragma once
 
-#include <seanerbus/client/connection.hpp>
+#include <seanerbus/client/pub_sub/connection.hpp>
+#include <seanerbus/client/req_res/connection.hpp>
 #include <seanerbus/client/simple_event_loop.hpp>
+#include <seanerbus/helpers/noexcept.hpp>
 #include <seanerbus/helpers/resolve.hpp>
-#include <seanerbus/internal/message.hpp>
 
 #include <variant>
 
@@ -15,7 +16,7 @@
 
 #include <seanerbus/msg/msg.capnp.h>
 
-namespace seanerbus::helpers
+namespace seanerbus::time_series
 {
 /**
  * The SeanerBUS Time-Series DB support automatic pre-aggregation.
@@ -33,6 +34,19 @@ public:
 
     Aggregate() = default;
 
+    ~Aggregate() = default;
+    Aggregate(Aggregate&&) = default;
+    Aggregate(const Aggregate&) = default;
+
+    Aggregate& operator=(const Aggregate&) = default;
+    Aggregate& operator=(Aggregate&&) = default;
+
+    /**
+     * Puts the content of this Aggregate into the SeanerBUS Message Standard Aggregate Builder
+     * given by bld
+     *
+     * @param bld The Aggregate Message to put this Aggregate into
+     */
     void to_capnp(::Aggregate::Builder bld) const
     {
         bld.setMinimum(minimum);
@@ -75,6 +89,13 @@ public:
     uint64_t activeTime;
 };
 
+/**
+ * Encodes a response from the time-series database.
+ *
+ * This can either contain:
+ *    1. timestamps and pre-aggregated values
+ *    2. timestamps and raw values.
+ */
 class History
 {
 public:
@@ -82,16 +103,25 @@ public:
     {
     }
 
+    /**
+     * Creates a History from raw time-series values
+     */
     History(std::vector<int64_t> time_delta, std::vector<double> values)
     : time_delta(std::move(time_delta)), values(std::move(values))
     {
     }
 
+    /**
+     * Creates a History from pre-aggregated time-series values
+     */
     History(std::vector<int64_t> time_delta, std::vector<Aggregate> aggrs)
     : time_delta(std::move(time_delta)), values(std::move(aggrs))
     {
     }
 
+    /**
+     * Constructs a History object from the SeanerBUS Message Standard message referenced by Reader
+     */
     History(::History::Reader rd)
     {
         time_delta.reserve(rd.getTimeDelta().size());
@@ -129,6 +159,10 @@ public:
         }
     }
 
+    /**
+     * Writes the content of  the History into the SeanerBUS Message Standard type referenced by
+     * builder.
+     */
     void to_capnp(::History::Builder bld)
     {
         auto tds = bld.initTimeDelta(time_delta.size());
@@ -177,14 +211,14 @@ public:
      *
      * @returns A vector of the values in the query.
      */
-    std::vector<double> get_raw()
+    Expected<std::vector<double>, Error> to_raw_values()
     {
         if (std::holds_alternative<std::vector<double>>(values))
         {
-            return std::get<std::vector<double>>(values);
+            return std::move(std::get<std::vector<double>>(values));
         }
 
-        throw std::runtime_error("Tried to get raw values from an aggregated history!");
+        return Unexpected(Error("Tried to get raw values from an aggregated history!"));
     }
 
     /**
@@ -194,13 +228,13 @@ public:
      *
      * @returns A vector of the Aggregate in the query
      */
-    std::vector<Aggregate> get_aggr()
+    Expected<std::vector<Aggregate>, Error> to_aggr_values()
     {
         if (std::holds_alternative<std::vector<Aggregate>>(values))
         {
-            return std::get<std::vector<Aggregate>>(values);
+            return std::move(std::get<std::vector<Aggregate>>(values));
         }
-        throw std::runtime_error("Tried to get aggregated values from a raw history!");
+        return Unexpected(Error("Tried to get raw values from an aggregated history!"));
     }
 
     /**
@@ -221,6 +255,7 @@ private:
     std::vector<int64_t> time_delta;
     std::variant<std::vector<double>, std::vector<Aggregate>> values;
 };
+
 /**
  * For the metric associated with addr, query data from timepoints start to end.
  *
@@ -228,13 +263,13 @@ private:
  * @param start The timepoint from which the query starts
  * @param end  The timepoint at which the query stops
  * @param interval_max TODO: Describe, leave as 0 for now
- * @param on_timeline void(Connection&, History) callback to call with the result of the timeline
- * request.
+ * @param on_timeline callback to call with the result of the timeline request.
  *
  */
-void get_timeline(client::Connection& conn, const Address& addr, uint64_t start, uint64_t end,
-                  uint64_t interval_max,
-                  const std::function<void(client::Connection&, History)>& on_timeline);
+void get_timeline(
+    client::req_res::Connection& conn, const msg::Address& addr, uint64_t start, uint64_t end,
+    uint64_t interval_max,
+    const std::function<void(client::req_res::Connection&, Expected<History, Error>)>& on_timeline);
 
 /**
  * Get ONE aggregate of information about the a metric in the time frame start to end.
@@ -245,14 +280,26 @@ void get_timeline(client::Connection& conn, const Address& addr, uint64_t start,
  * @param addr The address of the metric to query
  * @param start startpoint of Aggregate
  * @param end endpoint of Aggregate
- * @param on_aggregate void(Connection&, Aggregate) callback to call with the result of the
- * aggregate request.
+ * @param on_aggregate callback to call with the result of the aggregate request.
  *
  */
-void get_aggregate(client::Connection& conn, const Address& addr, uint64_t start, uint64_t end,
-                   const std::function<void(client::Connection& conn, Aggregate)>& on_aggregate);
+void get_aggregate(client::req_res::Connection& conn, const msg::Address& addr, uint64_t start,
+                   uint64_t end,
+                   const std::function<void(client::req_res::Connection& conn,
+                                            Expected<Aggregate, Error>)>& on_aggregate);
 
-void publish_time_value(
-    client::Connection& conn, const Address& addr, uint64_t time, double value,
-    const std::function<void(client::Connection& conn, client::ConnectionError)>& on_publish);
+/**
+ * Publishes a single time value pair.
+ *
+ * @param conn The connection to use for publishing
+ * @param addr The address to publish to
+ * @param time The timestamp of the Time-Value to publish
+ * @param value The value of the Time-Value to publish.
+ * @param on_publish Callback to be called when the TimeValue pair has been published or an error
+ * has been encountered.
+ */
+void publish_time_value(client::pub_sub::Connection& conn, const msg::Address& addr, uint64_t time,
+                        double value,
+                        const std::function<void(client::pub_sub::Connection& conn,
+                                                 Expected<void, Error>)>& on_publish);
 } // namespace seanerbus::helpers

@@ -4,11 +4,13 @@
 
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/client/simple_event_loop.hpp>
-#include <seanerbus/msg/helpers.hpp>
 
 #include <iostream>
 
 #include <capnp/message.h>
+
+#include "seanerbus/msg/message.hpp"
+#include "seanerbus/msg/msg.capnp.h"
 
 extern "C"
 {
@@ -17,21 +19,38 @@ extern "C"
 
 namespace
 {
-void req_handler(seanerbus::client::Connection& conn, const seanerbus::Message& msg)
+void req_handler(seanerbus::client::req_res::Connection& conn,
+                 seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error> res)
 {
-    if (seanerbus::msg::is_payload_type<HelloWorldResV1>(msg.payload.first))
+
+    if (!res.ok())
+    {
+        std::cerr << "Failed to listen for requests: " << res.unwrap_error().what();
+        conn.shutdown();
+        return;
+    }
+
+    auto msg = std::move(res.unwrap_ok());
+
+    if (msg.payload_type() != HelloWorldResV1::TYPE)
     {
         std::cerr << "Got unknown return message type!" << std::endl;
         return;
     }
 
-    capnp::MallocMessageBuilder msg_builder;
+    auto rd_res = seanerbus::msg::MessageReader<HelloWorldResV1>::from_msg(msg);
 
-    seanerbus::msg::initMessageBuilderFromVec(msg_builder, msg.payload.second);
+    if (!rd_res.ok())
+    {
+        std::cerr << "Failed to decode message as HelloWorldReqV1: "
+                  << rd_res.unwrap_error().what();
+        conn.shutdown();
+        return;
+    }
 
-    ::HelloWorldResV1::Reader rd = msg_builder.getRoot<::HelloWorldResV1>();
+    auto rd = std::move(rd_res.unwrap_ok());
 
-    std::cout << "Got answer to request: " << rd.getMsg().cStr() << std::endl;
+    std::cout << "Got answer to request: " << rd.reader().getMsg().cStr() << std::endl;
 
     conn.shutdown();
 }
@@ -44,23 +63,27 @@ int main(int argc, char** argv)
         std::cerr << "./request_test UUID" << std::endl;
         return -1;
     }
-    auto addr = seanerbus::Address{ seanerbus::Uuid{ argv[1] } };
+    auto addr = seanerbus::msg::Address{ seanerbus::msg::Uuid{ argv[1] } };
 
     // Connect to the server.
-    seanerbus::client::Connection conn("localhost", "5398");
+    seanerbus::client::req_res::Connection conn("demobus://localhost:5398");
 
-    capnp::MallocMessageBuilder msg_builder;
+    seanerbus::msg::MessageBuilder<HelloWorldReqV1> bd;
 
-    ::HelloWorldReqV1::Builder bd = msg_builder.initRoot<::HelloWorldReqV1>();
+    bd.builder().setMsg("Hello World");
 
-    bd.setMsg("Hello World");
+    conn.request(bd.to_message(addr), req_handler);
 
-    auto res = capnp::messageToFlatArray(msg_builder);
-    conn.request(addr, seanerbus::msg::to_payload_pair(::HelloWorldReqV1::TYPE, res), req_handler);
+    seanerbus::client::SimpleEventLoop sel;
 
-    seanerbus::client::SimpleEventLoop sel(conn);
+    sel.register_req_res_connection(conn);
 
     sel.run();
+
+    if (!conn.result().ok())
+    {
+        std::cerr << "./request_test failed: " << conn.result().get_error().what();
+    }
 
     return 0;
 }

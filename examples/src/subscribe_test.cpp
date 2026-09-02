@@ -4,27 +4,33 @@
 
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/client/simple_event_loop.hpp>
-#include <seanerbus/msg/helpers.hpp>
+#include <seanerbus/helpers/noexcept.hpp>
 
 #include <iostream>
 
 namespace
 {
-void sub_handler(seanerbus::client::Connection& conn [[maybe_unused]],
-                 const seanerbus::Message& message)
+void sub_handler(seanerbus::client::pub_sub::Connection& conn,
+                 seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error> res)
 {
+    if (!res.ok())
+    {
+        conn.shutdown(seanerbus::Unexpected(res.unwrap_error()));
+        return;
+    }
+
+    const auto& message = res.unwrap_ok();
     // Check the payload type if we are really dealing with a TimeValueV1 message.
     //
     // TODO: The name of this enum could be nicer.
     //
-    if (!seanerbus::msg::is_payload_type<TimeValueV1>(message.payload.first))
+    if (message.payload_type() == TimeValueV1::TYPE)
     {
-        capnp::MallocMessageBuilder msg_builder;
+        auto msg = std::move(
+            seanerbus::msg::MessageReader<TimeValueV1>::from_msg(res.unwrap_ok()).unwrap_ok());
 
-        seanerbus::msg::initMessageBuilderFromVec(msg_builder, message.payload.second);
-
-        ::TimeValueV1::Reader rd = msg_builder.getRoot<::TimeValueV1>();
-        std::cout << "time=" << rd.getTime() << ", value=" << rd.getValue() << std::endl;
+        std::cout << "time=" << msg.reader().getTime() << ", value=" << msg.reader().getValue()
+                  << std::endl;
     }
     else
     {
@@ -42,12 +48,22 @@ int main(int argc, char** argv)
     }
 
     // Connect to the server.
-    seanerbus::client::Connection conn("localhost", "5398");
+    seanerbus::client::pub_sub::Connection conn("demobus://localhost:5398");
 
     // Subscribe to the Address given on the command line.
-    conn.subscribe(seanerbus::Address{ seanerbus::Uuid{ argv[1] } }, sub_handler);
+    conn.subscribe(seanerbus::msg::Address{ seanerbus::msg::Uuid{ argv[1] } }, sub_handler);
 
     // Run the main loop, reading for messages.
-    seanerbus::client::SimpleEventLoop sel(conn);
+    seanerbus::client::SimpleEventLoop sel;
+
+    sel.register_pub_sub_connection(conn);
     sel.run();
+
+    if (!conn.result().ok())
+    {
+        std::cerr << "Subscribing failed: " << conn.result().get_error().what();
+        return -1;
+    }
+
+    return 0;
 }
