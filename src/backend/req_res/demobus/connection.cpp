@@ -9,6 +9,8 @@
 #include <seanerbus/helpers/epoll.hpp>
 #include <seanerbus/helpers/noexcept.hpp>
 
+#include <mutex>
+
 extern "C"
 {
 #include <poll.h>
@@ -60,12 +62,22 @@ void Connection::handle()
             switch (msg.type)
             {
             case ::Message::MessageType::REQUEST:
+            {
+                m_.lock();
                 open_requests_[msg.matching_id] = msg.from;
-                req_cbs_.at(msg.address)(conn_, msg.to_msg());
+                auto cb = req_cbs_.at(msg.address);
+                m_.unlock();
+                cb(conn_, msg.to_msg());
+            }
                 break;
 
             case ::Message::MessageType::RESPONSE:
-                res_cbs_.at(msg.matching_id)(conn_, msg.to_msg());
+            {
+                m_.lock();
+                auto cb = res_cbs_.at(msg.matching_id);
+                m_.unlock();
+                cb(conn_, msg.to_msg());
+            }
                 break;
             case ::Message::MessageType::ERROR:
             {
@@ -95,8 +107,10 @@ void Connection::request(
         on_finish(reinterpret_cast<client::Connection&>(conn), std::move(msg));
     });
 
+    m_.lock();
     res_cbs_.emplace(std::piecewise_construct, std::forward_as_tuple(message.matching_id()),
                      std::forward_as_tuple(on_finish));
+    m_.unlock();
 }
 
 void Connection::respond_to(
@@ -110,7 +124,9 @@ void Connection::respond_to(
                      on_respond(reinterpret_cast<client::Connection&>(conn), std::move(msg));
                  });
 
+    m_.lock();
     open_requests_.erase(responding_to.matching_id());
+    m_.unlock();
 }
 
 void Connection::register_endpoint(
@@ -123,16 +139,17 @@ void Connection::register_endpoint(
                      on_request(reinterpret_cast<client::Connection&>(conn), std::move(msg));
                  });
 
+    m_.lock();
     req_cbs_.emplace(std::piecewise_construct, std::forward_as_tuple(addr),
                      std::forward_as_tuple(on_request));
+    m_.unlock();
 }
 
 void Connection::shutdown(Expected<void, Error> err)
 {
     // The CBs might call shutdown some more with further errors, but dont mind them
-    if (!in_shutdown_)
+    if (!in_shutdown_.exchange(true))
     {
-        in_shutdown_ = true;
         if (err.ok())
         {
             str_.flush_stream(Unexpected(Error("Connection shutdown, canceling callbacks!")));

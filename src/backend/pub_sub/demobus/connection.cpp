@@ -67,8 +67,10 @@ void Connection::handle()
             {
             case ::Message::MessageType::PUBLISH:
             {
-                sub_cbs_.at(msg.address)(
-                    conn_, std::move(Expected<msg::Message, Error>(std::move(msg.to_msg()))));
+                m_.lock();
+                auto cb = sub_cbs_.at(msg.address);
+                m_.unlock();
+                cb(conn_, std::move(Expected<msg::Message, Error>(std::move(msg.to_msg()))));
                 break;
             }
             case ::Message::MessageType::ERROR:
@@ -108,8 +110,10 @@ void Connection::subscribe(
                      on_publish(reinterpret_cast<client::Connection&>(conn), std::move(msg));
                  });
 
+    m_.lock();
     sub_cbs_.emplace(std::piecewise_construct, std::forward_as_tuple(address),
                      std::forward_as_tuple(on_publish));
+    m_.unlock();
 }
 
 void Connection::shutdown(Expected<void, Error> err)
@@ -118,10 +122,8 @@ void Connection::shutdown(Expected<void, Error> err)
     // in-flight messages.
     //
     // So ignore every message but the first.
-    if (!in_shutdown_)
+    if (!in_shutdown_.exchange(true))
     {
-        in_shutdown_ = true;
-
         str_.flush_stream(std::move(err));
     }
 }

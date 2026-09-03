@@ -11,9 +11,12 @@
 #include <seanerbus/helpers/noexcept.hpp>
 #include <seanerbus/msg/message.hpp>
 
+#include <atomic>
 #include <functional>
 #include <map>
 #include <string>
+
+#include <capnp/serialize.h>
 
 namespace seanerbus::client
 {
@@ -60,6 +63,7 @@ private:
     std::map<uint64_t, backend::demobus::ConnectionId> open_requests_;
     std::map<msg::Address, std::function<void(client::Connection&, msg::Message)>> req_cbs_;
     std::map<uint64_t, std::function<void(client::Connection&, msg::Message)>> res_cbs_;
-    bool in_shutdown_ = false;
+    std::mutex m_;
+    std::atomic_bool in_shutdown_ = false;
 };
 }; // namespace seanerbus::backend::req_res::demobus
