@@ -164,11 +164,12 @@ public:
             while (!message_queue_.empty())
             {
                 auto local_err = err;
+                auto front = message_queue_.front();
+                message_queue_.pop();
                 if (!res.ok())
                 {
-                    message_queue_.front().second(conn_, Unexpected(std::move(local_err)));
+                    front.second(conn_, Unexpected(std::move(local_err)));
                 }
-                message_queue_.pop();
             }
         }
     }
@@ -358,8 +359,9 @@ private:
         {
             if (!message_queue_.empty())
             {
-                message_queue_.front().second(conn_, Expected<void, Error>());
+                auto front = message_queue_.front();
                 message_queue_.pop();
+                front.second(conn_, Expected<void, Error>());
             }
         }
 
