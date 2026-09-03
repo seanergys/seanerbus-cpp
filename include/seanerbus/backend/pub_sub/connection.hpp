@@ -9,7 +9,7 @@
 
 #include <functional>
 
-namespace seanerbus::client::pub_sub
+namespace seanerbus::client
 {
 class Connection;
 }
@@ -62,9 +62,9 @@ public:
      *     1. The message has been succesfully published (with Expected(void))
      *     2. Publishing failed (with Expected(Error)
      */
-    virtual void publish(const msg::Message& message,
-                         const std::function<void(client::pub_sub::Connection&,
-                                                  Expected<void, Error>)>& on_publish) = 0;
+    virtual void
+    publish(const msg::Message& message,
+            const std::function<void(client::Connection&, Expected<void, Error>)>& on_publish) = 0;
 
     /**
      * Backend call for subscribing to some address.
@@ -74,10 +74,10 @@ public:
      *     1. Subscribing failed (with Expected(Error))
      *     2. A subscribed to message was received (with Expected(Message))
      */
-    virtual void subscribe(
-        const msg::Address& address,
-        const std::function<void(client::pub_sub::Connection&, Expected<msg::Message, Error>)>&
-            on_publish) = 0;
+    virtual void
+    subscribe(const msg::Address& address,
+              const std::function<void(client::Connection&, Expected<msg::Message, Error>)>&
+                  on_publish) = 0;
 
     /**
      * Call with which the frontend notifies the backend on its intention to shutdown the Connection

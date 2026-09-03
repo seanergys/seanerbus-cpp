@@ -9,7 +9,7 @@
 
 #include <functional>
 
-namespace seanerbus::client::req_res
+namespace seanerbus::client
 {
 class Connection;
 }
@@ -73,7 +73,7 @@ public:
      *     3. The request was canceled (for excample due to shutdown) (with Expected(Error))
      */
     virtual void request(const msg::Message& message,
-                         const std::function<void(client::req_res::Connection&,
+                         const std::function<void(client::Connection&,
                                                   Expected<msg::Message, Error>)>& on_finish) = 0;
 
     /**
@@ -85,9 +85,9 @@ public:
      *      1. The response has been send succefully (with Expected())
      *      2. The response has not been send succefully (with Expected(Error))
      */
-    virtual void respond_to(const msg::Message& responding_to, const msg::Message& message,
-                            const std::function<void(client::req_res::Connection&,
-                                                     Expected<void, Error>)>& on_respond) = 0;
+    virtual void respond_to(
+        const msg::Message& responding_to, const msg::Message& message,
+        const std::function<void(client::Connection&, Expected<void, Error>)>& on_respond) = 0;
 
     /**
      * Register a req/res endpoint under addr, listening for incoming requests.
@@ -100,7 +100,7 @@ public:
      */
     virtual void
     register_endpoint(const msg::Address& addr,
-                      const std::function<void(seanerbus::client::req_res::Connection&,
+                      const std::function<void(seanerbus::client::Connection&,
                                                Expected<msg::Message, Error> msg)>& on_request) = 0;
 };
 }; // namespace seanerbus::backend::req_res

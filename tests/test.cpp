@@ -72,7 +72,7 @@ TEST_CASE("Buffer.ingest() works")
 
 TEST_CASE("Can construct mockplane")
 {
-    seanerbus::client::pub_sub::Connection mock("mock://");
+    seanerbus::client::Connection mock("mock://", "mock://");
 
     mock.get_fd();
 }
@@ -172,9 +172,9 @@ TEST_CASE("Epoll construct works")
 
 TEST_CASE("publish_time_value works")
 {
-    seanerbus::client::pub_sub::Connection mock("mock://");
+    seanerbus::client::Connection mock("mock://", "mock://");
 
-    reinterpret_cast<seanerbus::backend::pub_sub::mock::Connection&>(mock.get_backend())
+    reinterpret_cast<seanerbus::backend::pub_sub::mock::Connection&>(mock.get_pub_sub_backend())
         .register_pub_verifier([](auto& conn, auto& msg, auto func) {
             REQUIRE(msg.address().u_.upper == 100);
             REQUIRE(msg.address().u_.lower == 10);
@@ -199,9 +199,8 @@ TEST_CASE("publish_time_value works")
                                                    err.unwrap_ok();
                                                    conn.shutdown();
                                                });
-    seanerbus::client::SimpleEventLoop sl;
+    seanerbus::client::SimpleEventLoop sl(mock);
 
-    sl.register_pub_sub_connection(mock);
     sl.run();
 
     REQUIRE(mock.result().ok());
