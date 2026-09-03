@@ -11,6 +11,7 @@
 #include <seanerbus/helpers/noexcept.hpp>
 #include <seanerbus/msg/message.hpp>
 
+#include <atomic>
 #include <functional>
 #include <map>
 #include <string>
@@ -56,7 +57,8 @@ private:
     helpers::Epoll epoll_;
     client::Connection& conn_;
 
-    bool in_shutdown_ = false;
+    std::mutex m_;
+    std::atomic_bool in_shutdown_ = false;
     std::map<msg::Address, std::function<void(client::Connection&, Expected<msg::Message, Error>)>>
         sub_cbs_;
 };

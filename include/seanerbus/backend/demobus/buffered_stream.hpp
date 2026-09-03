@@ -10,6 +10,7 @@
 #include <seanerbus/helpers/epoll.hpp>
 #include <seanerbus/helpers/noexcept.hpp>
 
+#include <mutex>
 #include <optional>
 #include <queue>
 #include <regex>
@@ -113,32 +114,47 @@ public:
      */
     void try_read()
     {
+        m_.lock();
+
         const int res = recv(fd_, read_buffer_.end(), read_buffer_.remaining_capacity(), 0);
 
+        // Receiving 0 bytes indicates that the connection has been closed
         if (res == 0)
         {
             if (!read_buffer_.is_empty())
             {
+                m_.unlock();
                 conn_.shutdown(Unexpected(Error("Connection shut down with data left to read!")));
+                return;
             }
+
+            m_.unlock();
             conn_.shutdown(Expected<void, Error>());
+            return;
         }
 
         if (res == -1 && errno == EAGAIN)
         {
+            m_.unlock();
             return;
         }
+
         if (res == -1)
         {
+            m_.unlock();
             conn_.shutdown(Unexpected(Error(strerror(errno))));
+            return;
         }
 
         auto buf_res = read_buffer_.advance(res);
 
         if (!buf_res.ok())
         {
+            m_.unlock();
             conn_.shutdown(std::move(buf_res));
+            return;
         }
+        m_.unlock();
     }
 
     /**
@@ -149,6 +165,7 @@ public:
      */
     void flush_stream(Expected<void, Error> res)
     {
+        m_.lock();
 
         if (res.ok())
         {
@@ -164,14 +181,19 @@ public:
             while (!message_queue_.empty())
             {
                 auto local_err = err;
+
                 auto front = message_queue_.front();
                 message_queue_.pop();
+
                 if (!res.ok())
                 {
+                    m_.unlock();
                     front.second(conn_, Unexpected(std::move(local_err)));
+                    m_.lock();
                 }
             }
         }
+        m_.unlock();
     }
 
     /**
@@ -185,12 +207,14 @@ public:
      */
     std::optional<backend::demobus::Message> dequeue()
     {
+        m_.lock();
 
         if (capnp::expectedSizeInWordsFromPrefix(
                 kj::ArrayPtr(reinterpret_cast<capnp::word*>(read_buffer_.start()),
                              read_buffer_.available_bytes())) >
             (read_buffer_.available_bytes() / sizeof(capnp::word)))
         {
+            m_.unlock();
             return {};
         }
 
@@ -212,6 +236,7 @@ public:
             // everythign yet
             if (message_size > read_buffer_.available_bytes())
             {
+                m_.unlock();
                 return {};
             }
 
@@ -225,15 +250,22 @@ public:
 
             if (!buf_res.ok())
             {
+                m_.unlock();
                 conn_.shutdown(std::move(buf_res));
+                return {};
             }
 
+            m_.unlock();
             return std::move(message);
         }
         catch (kj::Exception& e)
         {
+            m_.unlock();
             conn_.shutdown(Unexpected(Error(e.getDescription().cStr())));
+            return {};
         }
+
+        m_.unlock();
         return {};
     }
 
@@ -291,6 +323,8 @@ public:
     enqueue(backend::demobus::Message&& msg,
             const std::function<void(client::Connection&, Expected<msg::Message, Error>)>& on_send)
     {
+        std::lock_guard<std::mutex> g(m_);
+
         uint64_t sentinel = 1;
         write(eventfd_, &sentinel, sizeof(sentinel));
         message_queue_.emplace(std::move(msg), [on_send](auto& conn, auto err) {
@@ -310,6 +344,8 @@ public:
     void enqueue(backend::demobus::Message&& msg,
                  const std::function<void(client::Connection&, Expected<void, Error>)>& on_send)
     {
+        std::lock_guard<std::mutex> g(m_);
+
         uint64_t sentinel = 1;
         write(eventfd_, &sentinel, sizeof(sentinel));
         message_queue_.emplace(std::move(msg), on_send);
@@ -321,6 +357,8 @@ private:
      */
     void try_write()
     {
+        m_.lock();
+
         if (write_buffer_.is_empty())
         {
             if (!message_queue_.empty())
@@ -329,11 +367,14 @@ private:
 
                 if (!buf_res.ok())
                 {
+                    m_.unlock();
                     conn_.shutdown(std::move(buf_res));
+                    return;
                 }
             }
             else
             {
+                m_.unlock();
                 return;
             }
         }
@@ -342,10 +383,13 @@ private:
 
         if (res == -1 && errno == EAGAIN)
         {
+            m_.unlock();
             return;
         }
+
         if (res == -1)
         {
+            m_.unlock();
             throw std::system_error(errno, std::system_category());
         }
 
@@ -353,7 +397,9 @@ private:
 
         if (!buf_res.ok())
         {
+            m_.unlock();
             conn_.shutdown(std::move(buf_res));
+            return;
         }
         if (write_buffer_.is_empty())
         {
@@ -361,7 +407,10 @@ private:
             {
                 auto front = message_queue_.front();
                 message_queue_.pop();
+
+                m_.unlock();
                 front.second(conn_, Expected<void, Error>());
+                m_.lock();
             }
         }
 
@@ -370,15 +419,8 @@ private:
             uint64_t sentinel = 1;
             write(eventfd_, &sentinel, sizeof(sentinel));
         }
-    }
 
-    /**
-     * True, if there are messages in the message queue, e.g. If try_write() should be called when
-     * fd_ becomes writable.
-     */
-    bool needs_to_write() const
-    {
-        return !message_queue_.empty();
+        m_.unlock();
     }
 
     helpers::Epoll epoll_;
@@ -386,6 +428,7 @@ private:
     bool in_shutdown_ = false;
     client::Connection& conn_;
 
+    std::mutex m_;
     std::queue<std::pair<backend::demobus::Message,
                          std::function<void(client::Connection&, Expected<void, Error>)>>>
         message_queue_;
