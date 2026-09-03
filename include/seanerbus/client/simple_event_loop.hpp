@@ -40,7 +40,7 @@ public:
      */
     void run();
 
-private:
+protected:
     virtual void sigint_handler()
     {
         conn_.shutdown(Expected<void, Error>());
