@@ -4,9 +4,7 @@
 
 #pragma once
 
-#include <seanerbus/client/pub_sub/connection.hpp>
-#include <seanerbus/client/req_res/connection.hpp>
-#include <seanerbus/client/simple_event_loop.hpp>
+#include <seanerbus/client/connection.hpp>
 #include <seanerbus/helpers/noexcept.hpp>
 #include <seanerbus/helpers/resolve.hpp>
 
@@ -267,9 +265,9 @@ private:
  *
  */
 void get_timeline(
-    client::req_res::Connection& conn, const msg::Address& addr, uint64_t start, uint64_t end,
+    client::Connection& conn, const msg::Address& addr, uint64_t start, uint64_t end,
     uint64_t interval_max,
-    const std::function<void(client::req_res::Connection&, Expected<History, Error>)>& on_timeline);
+    const std::function<void(client::Connection&, Expected<History, Error>)>& on_timeline);
 
 /**
  * Get ONE aggregate of information about the a metric in the time frame start to end.
@@ -283,10 +281,9 @@ void get_timeline(
  * @param on_aggregate callback to call with the result of the aggregate request.
  *
  */
-void get_aggregate(client::req_res::Connection& conn, const msg::Address& addr, uint64_t start,
-                   uint64_t end,
-                   const std::function<void(client::req_res::Connection& conn,
-                                            Expected<Aggregate, Error>)>& on_aggregate);
+void get_aggregate(
+    client::Connection& conn, const msg::Address& addr, uint64_t start, uint64_t end,
+    const std::function<void(client::Connection& conn, Expected<Aggregate, Error>)>& on_aggregate);
 
 /**
  * Publishes a single time value pair.
@@ -298,8 +295,7 @@ void get_aggregate(client::req_res::Connection& conn, const msg::Address& addr, 
  * @param on_publish Callback to be called when the TimeValue pair has been published or an error
  * has been encountered.
  */
-void publish_time_value(client::pub_sub::Connection& conn, const msg::Address& addr, uint64_t time,
-                        double value,
-                        const std::function<void(client::pub_sub::Connection& conn,
-                                                 Expected<void, Error>)>& on_publish);
+void publish_time_value(
+    client::Connection& conn, const msg::Address& addr, uint64_t time, double value,
+    const std::function<void(client::Connection& conn, Expected<void, Error>)>& on_publish);
 } // namespace seanerbus::helpers

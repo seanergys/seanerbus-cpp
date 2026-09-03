@@ -10,7 +10,7 @@
 
 namespace
 {
-void sub_handler(seanerbus::client::pub_sub::Connection& conn,
+void sub_handler(seanerbus::client::Connection& conn,
                  seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error> res)
 {
     if (!res.ok())
@@ -48,15 +48,14 @@ int main(int argc, char** argv)
     }
 
     // Connect to the server.
-    seanerbus::client::pub_sub::Connection conn("demobus://localhost:5398");
+    seanerbus::client::Connection conn("demobus://localhost:5398", "demobus://localhost:5398");
 
     // Subscribe to the Address given on the command line.
     conn.subscribe(seanerbus::msg::Address{ seanerbus::msg::Uuid{ argv[1] } }, sub_handler);
 
     // Run the main loop, reading for messages.
-    seanerbus::client::SimpleEventLoop sel;
+    seanerbus::client::SimpleEventLoop sel(conn);
 
-    sel.register_pub_sub_connection(conn);
     sel.run();
 
     if (!conn.result().ok())

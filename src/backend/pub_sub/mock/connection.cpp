@@ -16,7 +16,7 @@ extern "C"
 namespace seanerbus::backend::pub_sub::mock
 {
 
-Connection::Connection(client::pub_sub::Connection& conn) : fd_(eventfd(0, 0)), conn_(conn)
+Connection::Connection(client::Connection& conn) : fd_(eventfd(0, 0)), conn_(conn)
 {
 }
 
@@ -31,14 +31,14 @@ int Connection::get_fd() const
 
 void Connection::publish(
     const msg::Message& message,
-    const std::function<void(client::pub_sub::Connection&, Expected<void, Error>)>& on_publish)
+    const std::function<void(client::Connection&, Expected<void, Error>)>& on_publish)
 {
     verifier_(conn_, message, on_publish);
 }
 
-void Connection::subscribe(const msg::Address& address,
-                           const std::function<void(client::pub_sub::Connection&,
-                                                    Expected<msg::Message, Error>)>& on_publish)
+void Connection::subscribe(
+    const msg::Address& address,
+    const std::function<void(client::Connection&, Expected<msg::Message, Error>)>& on_publish)
 {
     if (!msgs_.count(address))
     {

@@ -12,7 +12,7 @@
 
 namespace
 {
-void res_handler(seanerbus::client::req_res::Connection& conn,
+void res_handler(seanerbus::client::Connection& conn,
                  seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error> res)
 {
     if (!res.ok())
@@ -60,13 +60,12 @@ int main(int argc, char** argv)
     auto addr = seanerbus::msg::Address{ seanerbus::msg::Uuid{ argv[1] } };
 
     // Connect to the server.
-    seanerbus::client::req_res::Connection conn("demobus://localhost:5398");
+    seanerbus::client::Connection conn("demobus://localhost:5398", "demobus://localhost:5398");
 
     conn.register_endpoint(addr, res_handler);
 
-    seanerbus::client::SimpleEventLoop sel;
+    seanerbus::client::SimpleEventLoop sel(conn);
 
-    sel.register_req_res_connection(conn);
     sel.run();
 
     if (!conn.result().ok())
