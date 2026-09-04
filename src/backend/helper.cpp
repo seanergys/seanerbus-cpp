@@ -5,9 +5,7 @@
 #include <seanerbus/backend/helper.hpp>
 
 #include <seanerbus/backend/pub_sub/demobus/connection.hpp>
-#include <seanerbus/backend/pub_sub/mock/connection.hpp>
 #include <seanerbus/backend/req_res/demobus/connection.hpp>
-#include <seanerbus/backend/req_res/mock/connection.hpp>
 
 #include <regex>
 
@@ -28,11 +26,6 @@ get_pub_sub_backend_for_url(client::Connection& conn, const std::string& endpoin
         if (match[1] == "demobus")
         {
             return std::make_unique<backend::pub_sub::demobus::Connection>(endpoint, conn);
-        }
-
-        if (match[1] == "mock")
-        {
-            return std::make_unique<backend::pub_sub::mock::Connection>(conn);
         }
 
         throw std::runtime_error(fmt::format("Unknown transport: {}!", match[1].str()));
@@ -56,11 +49,6 @@ get_req_res_backend_for_url(client::Connection& conn, const std::string& endpoin
         {
             return std::make_unique<backend::req_res::demobus::Connection>(endpoint, conn);
         }
-        if (match[1] == "mock")
-        {
-            return std::make_unique<backend::req_res::mock::Connection>(conn);
-        }
-
         throw std::runtime_error(fmt::format("Unknown transport: {}!", match[1].str()));
     }
     throw std::runtime_error(fmt::format("Cannot parse as URL: {}!", endpoint));

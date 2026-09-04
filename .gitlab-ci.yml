@@ -36,12 +36,18 @@ build-cpp:
   image: debian:testing-slim
   stage: build
   script:
-    - apt-get update && apt-get install -y catch2 libcatch2-dev cmake capnproto pkg-config libcapnp-dev git build-essential
+    - apt-get update
+    - apt-get install -y git
+    - git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.seanergys.fz-juelich.de/software/seanerbus-rs.git".insteadOf git@gitlab.seanergys.fz-juelich.de:software/seanerbus-rs.git
+    - git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.seanergys.fz-juelich.de/software/seanerbus-msg.git".insteadOf git@gitlab.seanergys.fz-juelich.de:software/seanerbus-msg
+    - git clone --recursive https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.seanergys.fz-juelich.de/software/demobus
+    - apt-get install -y catch2 libcatch2-dev rustup cmake capnproto pkg-config libcapnp-dev build-essential
+    - rustup default stable
     - mkdir build
     - cd build
     - cmake .. -DCMAKE_INSTALL_PREFIX=../install_seanerbus
     - make -j4 install
-    - make test
+    - sh ../tests/server_test.sh
     - cd ../contrib/pkgconfig_build_test
     - cmake . -DCMAKE_PREFIX_PATH=../../install_seanerbus
     - make -j4
