@@ -19,8 +19,6 @@ add_library(seanerbus
     "src/backend/req_res/demobus/connection.cpp"
     "src/backend/demobus/message.cpp" 
     "src/backend/demobus/error_payload.cpp"
-    "src/backend/pub_sub/mock/connection.cpp"
-    "src/backend/req_res/mock/connection.cpp"
     "src/backend/helper.cpp"
     "src/helpers/time_series.cpp" 
     "src/helpers/resolve.cpp")
@@ -117,8 +115,11 @@ if(PROJECT_IS_TOP_LEVEL)
         include(Catch)
 
         add_executable(tests tests/test.cpp)
+        add_executable(server_tests tests/server_test.cpp)
         
         target_link_libraries(tests PRIVATE Catch2::Catch2WithMain Seanerbus::seanerbus)
+        target_link_libraries(server_tests PRIVATE Catch2::Catch2WithMain Seanerbus::seanerbus)
         catch_discover_tests(tests)
+        catch_discover_tests(server_tests)
     endif()
 endif()

@@ -4,17 +4,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <seanerbus/backend/demobus/buffer.hpp>
-#include <seanerbus/backend/pub_sub/mock/connection.hpp>
-#include <seanerbus/backend/req_res/mock/connection.hpp>
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/client/simple_event_loop.hpp>
 #include <seanerbus/helpers/epoll.hpp>
 #include <seanerbus/helpers/time_series.hpp>
 
-#include <iostream>
 #include <vector>
-
-#include "seanerbus/msg/message.hpp"
 
 extern "C"
 {
@@ -68,13 +63,6 @@ TEST_CASE("Buffer.ingest() works")
     REQUIRE_NOTHROW(buf.consume(2));
 
     REQUIRE(!buf.consume(1).ok());
-}
-
-TEST_CASE("Can construct mockplane")
-{
-    seanerbus::client::Connection mock("mock://", "mock://");
-
-    mock.get_fd();
 }
 
 TEST_CASE("Buffer.ingest(1025) works")
@@ -168,40 +156,4 @@ TEST_CASE("Epoll construct works")
 
     REQUIRE(wait_res->events & EPOLLIN);
     REQUIRE(wait_res->data.fd == fd);
-}
-
-TEST_CASE("publish_time_value works")
-{
-    seanerbus::client::Connection mock("mock://", "mock://");
-
-    reinterpret_cast<seanerbus::backend::pub_sub::mock::Connection&>(mock.get_pub_sub_backend())
-        .register_pub_verifier([](auto& conn, auto& msg, auto func) {
-            REQUIRE(msg.address().u_.upper == 100);
-            REQUIRE(msg.address().u_.lower == 10);
-            auto msg_rd_res = seanerbus::msg::MessageReader<TimeValueV1>::from_msg(msg);
-            if (!msg_rd_res.ok())
-            {
-                conn.shutdown(seanerbus::Unexpected(msg_rd_res.unwrap_error()));
-            }
-
-            auto msg_rd = msg_rd_res.unwrap_ok();
-
-            REQUIRE(msg_rd.reader().getTime() == 1);
-            REQUIRE(msg_rd.reader().getValue() == 2);
-
-            std::cerr << "Got a message!";
-            func(conn, seanerbus::Expected<void, seanerbus::Error>());
-            conn.shutdown();
-        });
-
-    seanerbus::time_series::publish_time_value(mock, seanerbus::msg::Address(100, 10), 1, 2,
-                                               [](auto& conn, auto err) {
-                                                   err.unwrap_ok();
-                                                   conn.shutdown();
-                                               });
-    seanerbus::client::SimpleEventLoop sl(mock);
-
-    sl.run();
-
-    REQUIRE(mock.result().ok());
 }
