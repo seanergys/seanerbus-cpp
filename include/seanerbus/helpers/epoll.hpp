@@ -124,18 +124,25 @@ public:
     [[nodiscard]] Expected<std::optional<struct epoll_event>, Error>
     wait_blocking() // NOLINT(readability-make-member-function-const)
     {
-        struct epoll_event ev;
-        const int res = epoll_wait(epoll_fd_, &ev, 1, -1);
+        while (1)
+        {
+            struct epoll_event ev;
+            const int res = epoll_wait(epoll_fd_, &ev, 1, -1);
 
-        if (res == -1)
-        {
-            return Unexpected(Error::from_errno());
+            if (res == -1)
+            {
+                if (errno == EINTR)
+                {
+                    continue;
+                }
+                return Unexpected(Error::from_errno());
+            }
+            if (res == 0)
+            {
+                return { std::optional<struct epoll_event>() };
+            }
+            return { ev };
         }
-        if (res == 0)
-        {
-            return { std::optional<struct epoll_event>() };
-        }
-        return { ev };
     }
 
     int epoll_fd() const
