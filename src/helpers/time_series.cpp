@@ -7,7 +7,6 @@
 #include <seanerbus/helpers/noexcept.hpp>
 #include <seanerbus/msg/message.hpp>
 
-#include <exception>
 #include <vector>
 
 #include <capnp/message.h>
@@ -19,38 +18,55 @@ namespace seanerbus::time_series
 
 namespace
 {
-void get_timeline_res(seanerbus::client::Connection& conn, Expected<msg::Message, Error> msg,
+void get_timeline_res(seanerbus::client::Connection& conn, Expected<msg::Message, Error> res,
                       const std::function<void(client::Connection&,
                                                Expected<time_series::History, Error>)>& on_timeline)
 {
-    if (!msg.ok())
+    if (!res.ok())
     {
-        on_timeline(conn, Expected<History, Error>(msg.unwrap_error()));
+        on_timeline(conn, Unexpected(res.unwrap_error()));
     }
+    const auto& msg = res.unwrap_ok();
 
-    try
+    if (msg.payload_type() == MessageTypes::HISTORY_RES_V1)
     {
-        auto msg_reader_res = msg::MessageReader<HistoryResV1>::from_msg(msg.unwrap_ok());
-
+        auto msg_reader_res = msg::MessageReader<HistoryResV1>::from_msg(msg);
         if (!msg_reader_res.ok())
+
         {
-            on_timeline(conn, Expected<History, Error>(msg_reader_res.unwrap_error()));
+            on_timeline(conn, Unexpected(res.unwrap_error()));
+        }
+        auto msg_reader = msg_reader_res.unwrap_ok();
+        auto hist = History(msg_reader.reader().getHist());
+        if (hist.is_raw())
+        {
+            on_timeline(
+                conn, Unexpected(Error(
+                          "Requested an aggregate, got raw values from Time-Series DB instead!")));
         }
 
-        auto msg_reader = msg_reader_res.unwrap_ok();
-        if (msg_reader.reader().getOkOrErr().which() == ::HistoryResV1::OkOrErr::ERR)
-        {
-            on_timeline(conn, Unexpected<Error>(fmt::format(
-                                  "Requesting Timeline data from Time-Series Database failed: {}",
-                                  msg_reader.reader().getOkOrErr().getErr().cStr())));
-        }
+        auto aggr = hist.to_aggr_values().unwrap_ok()[0];
 
         on_timeline(conn, Expected<time_series::History, Error>(
-                              time_series::History(msg_reader.reader().getOkOrErr().getOk())));
+                              time_series::History(msg_reader.reader().getHist())));
     }
-    catch (std::exception& e)
+    else if (msg.payload_type() == MessageTypes::ERROR_RES_V1)
     {
-        on_timeline(conn, Unexpected<Error>(fmt::format("Could not get timeline: {}", e.what())));
+        auto msg_reader_res = msg::MessageReader<ErrorResV1>::from_msg(msg);
+        if (!msg_reader_res.ok())
+
+        {
+            on_timeline(conn, Unexpected(res.unwrap_error()));
+        }
+        auto msg_reader = msg_reader_res.unwrap_ok();
+        on_timeline(conn, Unexpected(Error(fmt::format(
+                              "Requesting Timeline data from Time-Series Database failed: {}",
+                              msg_reader.reader().getWhat().cStr()))));
+    }
+    else
+    {
+        on_timeline(conn, Unexpected(Error(fmt::format("Got Unknown response message: {}",
+                                                       msg.payload_type_to_str()))));
     }
 }
 } // namespace
@@ -111,33 +127,46 @@ void get_aggregate_res(
     }
     const auto& msg = res.unwrap_ok();
 
-    auto msg_reader_res = msg::MessageReader<HistoryResV1>::from_msg(msg);
-    if (!msg_reader_res.ok())
-
+    if (msg.payload_type() == MessageTypes::HISTORY_RES_V1)
     {
-        on_aggregate(conn, Unexpected(res.unwrap_error()));
+        auto msg_reader_res = msg::MessageReader<HistoryResV1>::from_msg(msg);
+        if (!msg_reader_res.ok())
+
+        {
+            on_aggregate(conn, Unexpected(res.unwrap_error()));
+        }
+        auto msg_reader = msg_reader_res.unwrap_ok();
+        auto hist = History(msg_reader.reader().getHist());
+        if (hist.is_raw())
+        {
+            on_aggregate(
+                conn, Unexpected(Error(
+                          "Requested an aggregate, got raw values from Time-Series DB instead!")));
+        }
+
+        auto aggr = hist.to_aggr_values().unwrap_ok()[0];
+
+        on_aggregate(conn, Expected<Aggregate, Error>(
+                               std::move(aggr))); // NOLINT(performance-move-const-arg)
     }
-
-    auto msg_reader = msg_reader_res.unwrap_ok();
-    if (msg_reader.reader().getOkOrErr().which() == ::HistoryResV1::OkOrErr::ERR)
+    else if (msg.payload_type() == MessageTypes::ERROR_RES_V1)
     {
+        auto msg_reader_res = msg::MessageReader<ErrorResV1>::from_msg(msg);
+        if (!msg_reader_res.ok())
+
+        {
+            on_aggregate(conn, Unexpected(res.unwrap_error()));
+        }
+        auto msg_reader = msg_reader_res.unwrap_ok();
         on_aggregate(conn, Unexpected(Error(fmt::format(
                                "Requesting Timeline data from Time-Series Database failed: {}",
-                               msg_reader.reader().getOkOrErr().getErr().cStr()))));
+                               msg_reader.reader().getWhat().cStr()))));
     }
-
-    auto hist = History(msg_reader.reader().getOkOrErr().getOk());
-    if (hist.is_raw())
+    else
     {
-        on_aggregate(conn,
-                     Unexpected(Error(
-                         "Requested an aggregate, got raw values from Time-Series DB instead!")));
+        on_aggregate(conn, Unexpected(Error(fmt::format("Got Unknown response message: {}",
+                                                        msg.payload_type_to_str()))));
     }
-
-    auto aggr = hist.to_aggr_values().unwrap_ok()[0];
-
-    on_aggregate(conn,
-                 Expected<Aggregate, Error>(std::move(aggr))); // NOLINT(performance-move-const-arg)
 }
 } // namespace
 
