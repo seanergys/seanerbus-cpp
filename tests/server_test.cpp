@@ -45,6 +45,11 @@ public:
         seanerbus::client::SimpleEventLoop sl(mock);
 
         sl.run();
+
+        if (!mock.result().ok())
+        {
+            std::cerr << "Connection failed: " << mock.result().get_error().what() << std::endl;
+        }
         REQUIRE(mock.result().ok());
     }
 
