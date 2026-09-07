@@ -42,7 +42,7 @@ void SimpleEventLoop::run()
     {
         auto res = epoll_.wait_blocking();
 
-        if (!res.unwrap_ok())
+        if (!res.ok())
         {
             conn_.shutdown(Unexpected(res.unwrap_error()));
         }
