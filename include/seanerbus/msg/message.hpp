@@ -258,7 +258,7 @@ public:
      */
     bool is_user_defined() const
     {
-        return payload_type_ > (1ULL << 63);
+        return payload_type_ >= (1ULL << 63);
     }
 
     /**
