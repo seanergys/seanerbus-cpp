@@ -121,7 +121,7 @@ void register_resolve_res_fn(
         on_register_resolve(conn, Unexpected(msg.unwrap_error()));
     }
 
-    auto msg_reader_res = msg::MessageReader<RegisterResolveResV1>::from_msg(msg.unwrap_ok());
+    auto msg_reader_res = msg::MessageReader<ErrorResV1>::from_msg(msg.unwrap_ok());
 
     if (!msg_reader_res.ok())
     {
@@ -130,13 +130,11 @@ void register_resolve_res_fn(
 
     auto msg_reader = msg_reader_res.unwrap_ok();
 
-    if (msg_reader.reader().getSuccess())
+    if (static_cast<ErrorCodeV1>(msg_reader.reader().getErrorCode()) == ErrorCodeV1::OK)
     {
         on_register_resolve(conn, Expected<void, Error>());
     }
-    {
-        on_register_resolve(conn, Unexpected(Error(msg_reader.reader().getErrMsg().cStr())));
-    }
+    on_register_resolve(conn, Unexpected(Error(msg_reader.reader().getWhat().cStr())));
 }
 } // namespace
 
@@ -177,7 +175,7 @@ void unregister_resolve_res_fn(
     {
         on_unregister_resolve(conn, Unexpected(msg.unwrap_error()));
     }
-    auto msg_reader_res = msg::MessageReader<UnregisterResolveResV1>::from_msg(msg.unwrap_ok());
+    auto msg_reader_res = msg::MessageReader<ErrorResV1>::from_msg(msg.unwrap_ok());
     if (!msg_reader_res.ok())
     {
         on_unregister_resolve(conn, Unexpected(msg.unwrap_error()));
@@ -185,13 +183,11 @@ void unregister_resolve_res_fn(
 
     auto msg_reader = msg_reader_res.unwrap_ok();
 
-    if (msg_reader.reader().getSuccess())
+    if (static_cast<ErrorCodeV1>(msg_reader.reader().getErrorCode()) == ErrorCodeV1::OK)
     {
         on_unregister_resolve(conn, Expected<void, Error>());
     }
-    {
-        on_unregister_resolve(conn, Unexpected(Error(msg_reader.reader().getErrMsg().cStr())));
-    }
+    on_unregister_resolve(conn, Unexpected(Error(msg_reader.reader().getWhat().cStr())));
 }
 } // namespace
 

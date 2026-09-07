@@ -324,6 +324,8 @@ public:
             return "ReverseResolveReqV1";
         case MessageTypes::REVERSE_RESOLVE_RES_V1:
             return "ReverseResolveResV1";
+        case MessageTypes::ERROR_RES_V1:
+            return "ErrorResV1";
         default:
             return fmt::format("Unknown payload type ({})", payload_type_);
         }
