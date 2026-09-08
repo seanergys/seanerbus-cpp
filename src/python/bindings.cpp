@@ -72,7 +72,10 @@ NB_MODULE(seanerbus_cpp_py_impl, m)
     nb::class_<seanerbus::msg::Message>(m, "Message")
         .def("address", &seanerbus::msg::Message::address)
         .def("payload_type_as_int", &seanerbus::msg::Message::payload_type_as_int)
-        .def("payload", &seanerbus::msg::Message::payload);
+        .def("payload", [](seanerbus::msg::Message* msg) {
+            auto res = msg->payload();
+            return nb::bytes(res.data(), res.size());
+        });
 
     nb::class_<seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error>>(m, "ExpectedMsg")
         .def(nb::init<seanerbus::msg::Message>())
