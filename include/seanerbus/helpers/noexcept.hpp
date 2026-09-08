@@ -234,7 +234,7 @@ public:
 
     Expected<T, E>& operator=(const Expected<T, E>& other)
     {
-        if (this == *other)
+        if (this == &other)
         {
             return *this;
         }
