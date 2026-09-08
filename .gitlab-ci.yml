@@ -60,3 +60,10 @@ build-cpp:
     - cmake .. 
     - make -j4
 
+build-py:
+  image: python:latest
+  stage: build
+  script:
+    - apt-get update && apt-get install -y cmake capnproto libcapnp-dev
+    - pip install uv
+    - uv build

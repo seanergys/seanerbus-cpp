@@ -6,6 +6,22 @@ cmake_minimum_required(VERSION 3.11)
 project(seanerbus VERSION 0.0.1)
 
 find_package(PkgConfig)
+find_package(Python COMPONENTS Interpreter Development)
+
+if(Python_FOUND)
+    # Detect the installed nanobind package and import it into CMake
+    execute_process(
+      COMMAND "${Python_EXECUTABLE}" -m nanobind --cmake_dir
+      OUTPUT_STRIP_TRAILING_WHITESPACE OUTPUT_VARIABLE nanobind_ROOT)
+    find_package(nanobind CONFIG )
+    if(nanobind_FOUND)
+        set(BUILD_PYTHON_BINDINGS ON)
+    else()
+        set(BUILD_PYTHON_BINDINGS OFF)
+    endif()
+else()
+    set(BUILD_PYTHON_BINDINGS OFF)
+endif()
 
 set(FMT_INSTALL ON)
 add_subdirectory(lib/fmt)
@@ -22,7 +38,7 @@ add_library(seanerbus
     "src/backend/helper.cpp"
     "src/helpers/time_series.cpp" 
     "src/helpers/resolve.cpp")
-
+set_target_properties(seanerbus PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(seanerbus  PkgConfig::capnp fmt::fmt-header-only)
 
 make_directory("${CMAKE_CURRENT_BINARY_DIR}/seanerbus/demobus")
@@ -107,6 +123,11 @@ install(
     FILES "${CMAKE_CURRENT_BINARY_DIR}/seanerbus.pc"
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig")
 
+if(BUILD_PYTHON_BINDINGS)
+    nanobind_add_module(seanerbus_cpp_py_impl src/python/bindings.cpp)
+    target_link_libraries(seanerbus_cpp_py_impl PUBLIC Seanerbus::seanerbus)
+    install(TARGETS seanerbus_cpp_py_impl LIBRARY DESTINATION seanerbus_cpp_py)
+endif()
 if(PROJECT_IS_TOP_LEVEL)
     find_package(Catch2 CONFIG)
 
