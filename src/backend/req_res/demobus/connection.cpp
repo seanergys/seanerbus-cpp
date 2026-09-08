@@ -82,7 +82,18 @@ void Connection::handle()
             case ::Message::MessageType::ERROR:
             {
                 auto err = backend::demobus::ErrorPayload::from_payload(msg.payload);
-                conn_.shutdown(Unexpected(Error(err.str)));
+                m_.lock();
+                if (res_cbs_.count(msg.matching_id) != 0)
+                {
+                    auto cb = res_cbs_.at(msg.matching_id);
+                    m_.unlock();
+                    cb(conn_, Unexpected(Error(err.str)));
+                }
+                else
+                {
+                    m_.unlock();
+                    conn_.shutdown(Unexpected(Error(err.str)));
+                }
             }
             default:
                 conn_.shutdown(Unexpected(Error("Unknown msg type!")));

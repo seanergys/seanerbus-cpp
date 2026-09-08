@@ -4,12 +4,13 @@
 
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/client/simple_event_loop.hpp>
+#include <seanerbus/helpers/noexcept.hpp>
+#include <seanerbus/msg/message.hpp>
 
 #include <iostream>
 
 #include <capnp/message.h>
 
-#include "seanerbus/msg/message.hpp"
 #include "seanerbus/msg/msg.capnp.h"
 
 extern "C"
@@ -25,8 +26,9 @@ void req_handler(seanerbus::client::Connection& conn,
 
     if (!res.ok())
     {
-        std::cerr << "Failed to listen for requests: " << res.unwrap_error().what();
-        conn.shutdown();
+        auto err = res.unwrap_error();
+        std::cerr << "Failed to listen for requests: " << err.what() << std::endl;
+        conn.shutdown(seanerbus::Unexpected(err));
         return;
     }
 
@@ -80,7 +82,7 @@ int main(int argc, char** argv)
 
     if (!conn.result().ok())
     {
-        std::cerr << "./request_test failed: " << conn.result().get_error().what();
+        std::cerr << "./request_test failed: " << conn.result().get_error().what() << std::endl;
     }
 
     return 0;

@@ -61,8 +61,12 @@ private:
     helpers::Epoll epoll_;
 
     std::map<uint64_t, backend::demobus::ConnectionId> open_requests_;
-    std::map<msg::Address, std::function<void(client::Connection&, msg::Message)>> req_cbs_;
-    std::map<uint64_t, std::function<void(client::Connection&, msg::Message)>> res_cbs_;
+
+    std::map<msg::Address, std::function<void(client::Connection&, Expected<msg::Message, Error>)>>
+        req_cbs_;
+
+    std::map<uint64_t, std::function<void(client::Connection&, Expected<msg::Message, Error>)>>
+        res_cbs_;
     std::mutex m_;
     std::atomic_bool in_shutdown_ = false;
 };
