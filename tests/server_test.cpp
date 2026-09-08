@@ -143,15 +143,8 @@ TEST_CASE("req without res fails")
     seanerbus::client::Connection conn("demobus://localhost:5398", "demobus://localhost:5398");
 
     conn.request(bd.to_message(seanerbus::msg::Address()), [](auto& conn, auto res) {
-        REQUIRE(res.ok());
-        auto msg = std::move(res.unwrap_ok());
-
-        REQUIRE(msg.payload_type() == HelloWorldResV1::TYPE);
-
-        auto rd = seanerbus::msg::MessageReader<HelloWorldResV1>::from_msg(msg).unwrap_ok();
-
-        REQUIRE(std::string(rd.reader().getMsg().cStr()) == "Thank you for your \"Hello World\"");
-        conn.shutdown();
+        REQUIRE(!res.ok());
+        conn.shutdown(seanerbus::Unexpected(res.unwrap_error()));
     });
     seanerbus::client::SimpleEventLoop sl(conn);
 
