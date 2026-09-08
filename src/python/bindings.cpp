@@ -12,49 +12,97 @@
 
 namespace nb = nanobind;
 
+class PythonMessage : public seanerbus::msg::Message
+{
+public:
+    PythonMessage(seanerbus::msg::Address addr, uint64_t payload_type, nb::bytes payload)
+    : seanerbus::msg::Message(addr, payload_type, bytes_to_vec(payload))
+    {
+    }
+
+    PythonMessage(seanerbus::msg::Message&& msg) : seanerbus::msg::Message(msg)
+    {
+    }
+
+    static std::vector<std::byte> bytes_to_vec(nb::bytes payload)
+    {
+        std::vector<std::byte> vec;
+        vec.resize(payload.size());
+        memcpy(vec.data(), payload.data(), payload.size());
+        return vec;
+    }
+};
+
+template class seanerbus::Expected<PythonMessage, seanerbus::Error>;
 template class seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error>;
 
 void subscribe_wrapper(
     seanerbus::client::Connection* conn, seanerbus::msg::Address addr,
     const std::function<void(seanerbus::client::Connection*,
-                             seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error>)>& cb)
+                             seanerbus::Expected<PythonMessage, seanerbus::Error>)>& cb)
 {
-    seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error> foo =
+    seanerbus::Expected<PythonMessage, seanerbus::Error> foo =
         seanerbus::Unexpected(seanerbus::Error("FOOBAR"));
-    conn->subscribe(addr, [cb](auto& conn, auto res) { cb(&conn, res); });
+    conn->subscribe(addr, [cb](auto& conn, auto res) {
+        if (res.ok())
+        {
+            cb(&conn, PythonMessage(res.unwrap_ok()));
+        }
+        else
+        {
+            cb(&conn, seanerbus::Unexpected(res.unwrap_error()));
+        }
+    });
 }
 
 void register_endpoint_wrapper(
     seanerbus::client::Connection* conn, seanerbus::msg::Address addr,
     const std::function<void(seanerbus::client::Connection*,
-                             seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error>)>& cb)
+                             seanerbus::Expected<PythonMessage, seanerbus::Error>)>& cb)
 {
-    seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error> foo =
+    seanerbus::Expected<PythonMessage, seanerbus::Error> foo =
         seanerbus::Unexpected(seanerbus::Error("FOOBAR"));
-    conn->register_endpoint(addr, [cb](auto& conn, auto res) { cb(&conn, res); });
+    conn->register_endpoint(addr, [cb](auto& conn, auto res) {
+        if (res.ok())
+        {
+            cb(&conn, PythonMessage(res.unwrap_ok()));
+        }
+        else
+        {
+            cb(&conn, seanerbus::Unexpected(res.unwrap_error()));
+        }
+    });
 }
 
-void publish_wrapper(seanerbus::client::Connection* conn, seanerbus::msg::Message msg,
+void publish_wrapper(seanerbus::client::Connection* conn, PythonMessage msg,
                      std::function<void(seanerbus::client::Connection*,
                                         seanerbus::Expected<void, seanerbus::Error>)>& cb)
 {
     conn->publish(msg, [cb](auto& conn, auto res) { cb(&conn, res); });
 }
 
-void respond_to_wrapper(seanerbus::client::Connection* conn, seanerbus::msg::Message responding_to,
-                        seanerbus::msg::Message msg,
+void respond_to_wrapper(seanerbus::client::Connection* conn, PythonMessage responding_to,
+                        PythonMessage msg,
                         std::function<void(seanerbus::client::Connection*,
                                            seanerbus::Expected<void, seanerbus::Error>)>& cb)
 {
     conn->respond_to(responding_to, msg, [cb](auto& conn, auto res) { cb(&conn, res); });
 }
 
-void request_wrapper(
-    seanerbus::client::Connection* conn, seanerbus::msg::Message msg,
-    std::function<void(seanerbus::client::Connection*,
-                       seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error>)>& cb)
+void request_wrapper(seanerbus::client::Connection* conn, PythonMessage msg,
+                     std::function<void(seanerbus::client::Connection*,
+                                        seanerbus::Expected<PythonMessage, seanerbus::Error>)>& cb)
 {
-    conn->request(msg, [cb](auto& conn, auto res) { cb(&conn, res); });
+    conn->request(static_cast<seanerbus::msg::Message>(msg), [cb](auto& conn, auto res) {
+        if (res.ok())
+        {
+            cb(&conn, PythonMessage(res.unwrap_ok()));
+        }
+        else
+        {
+            cb(&conn, seanerbus::Unexpected(res.unwrap_error()));
+        }
+    });
 }
 
 NB_MODULE(seanerbus_cpp_py_impl, m)
@@ -69,21 +117,20 @@ NB_MODULE(seanerbus_cpp_py_impl, m)
         .def("register_endpoint", register_endpoint_wrapper)
         .def("handle", &seanerbus::client::Connection::handle);
 
-    nb::class_<seanerbus::msg::Message>(m, "Message")
-        .def("address", &seanerbus::msg::Message::address)
-        .def("payload_type_as_int", &seanerbus::msg::Message::payload_type_as_int)
-        .def("payload", [](seanerbus::msg::Message* msg) {
+    nb::class_<PythonMessage>(m, "Message")
+        .def(nb::init<seanerbus::msg::Address, uint64_t, nb::bytes>())
+        .def("address", &PythonMessage::address)
+        .def("payload_type_as_int", &PythonMessage::payload_type_as_int)
+        .def("payload", [](PythonMessage* msg) {
             auto res = msg->payload();
             return nb::bytes(res.data(), res.size());
         });
 
-    nb::class_<seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error>>(m, "ExpectedMsg")
-        .def(nb::init<seanerbus::msg::Message>())
-        .def("unwrap_error",
-             &seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error>::unwrap_error)
-        .def("ok", &seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error>::ok)
-        .def("unwrap_ok",
-             &seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error>::unwrap_ok);
+    nb::class_<seanerbus::Expected<PythonMessage, seanerbus::Error>>(m, "ExpectedMsg")
+        .def(nb::init<PythonMessage>())
+        .def("unwrap_error", &seanerbus::Expected<PythonMessage, seanerbus::Error>::unwrap_error)
+        .def("ok", &seanerbus::Expected<PythonMessage, seanerbus::Error>::ok)
+        .def("unwrap_ok", &seanerbus::Expected<PythonMessage, seanerbus::Error>::unwrap_ok);
 
     nb::class_<seanerbus::Expected<void, seanerbus::Error>>(m, "ExpectedVoid")
         .def(nb::init())
