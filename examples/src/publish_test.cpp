@@ -14,7 +14,6 @@
 
 namespace
 {
-uint64_t tick = 0;
 double value = 0.0;
 
 seanerbus::msg::Address addr;
@@ -29,11 +28,13 @@ void on_publish(seanerbus::client::Connection& conn,
         return;
     }
     sleep(1);
-    tick++;
     value++;
 
-    std::cout << "Publishing time=" << tick << ", value=" << value << std::endl;
-    seanerbus::time_series::publish_time_value(conn, addr, tick, value, &on_publish);
+    auto tp = seanerbus::time::clock::now();
+    std::cout << "Publishing time=" << tp.time_since_epoch().count() << ", value=" << value
+              << std::endl;
+    seanerbus::time_series::publish_time_value(conn, addr, seanerbus::time::clock::now(), value,
+                                               &on_publish);
 }
 } // namespace
 int main(int argc, char** argv)

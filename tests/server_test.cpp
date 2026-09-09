@@ -12,6 +12,8 @@
 
 #include <thread>
 
+#include "seanerbus/time/time.hpp"
+
 extern "C"
 {
 #include <sys/eventfd.h>
@@ -71,13 +73,15 @@ TEST_CASE("publish_time_value works")
 
                 auto rd = seanerbus::msg::MessageReader<TimeValueV1>::from_msg(msg).unwrap_ok();
 
-                REQUIRE(rd.reader().getTime() == 1);
+                REQUIRE(seanerbus::time::clock::to_time_t(seanerbus::time::clock::time_point(
+                            std::chrono::nanoseconds(rd.reader().getTime()))) == 100);
                 REQUIRE(rd.reader().getValue() == 2);
                 conn.shutdown();
             });
         },
         [](auto& conn) {
-            seanerbus::time_series::publish_time_value(conn, seanerbus::msg::Address(100, 10), 1, 2,
+            seanerbus::time_series::publish_time_value(conn, seanerbus::msg::Address(100, 10),
+                                                       seanerbus::time::clock::from_time_t(100), 2,
                                                        [](auto& conn, auto err) {
                                                            err.unwrap_ok();
                                                            conn.shutdown();
