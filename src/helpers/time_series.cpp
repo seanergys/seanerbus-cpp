@@ -6,6 +6,7 @@
 
 #include <seanerbus/helpers/noexcept.hpp>
 #include <seanerbus/msg/message.hpp>
+#include <seanerbus/time/time.hpp>
 
 #include <vector>
 
@@ -210,12 +211,12 @@ void get_aggregate(
 }
 
 void publish_time_value(
-    client::Connection& conn, const msg::Address& addr, uint64_t time, double value,
-    const std::function<void(client::Connection&, Expected<void, Error>)>& on_publish)
+    client::Connection& conn, const msg::Address& addr, seanerbus::time::clock::time_point tp,
+    double value, const std::function<void(client::Connection&, Expected<void, Error>)>& on_publish)
 {
     msg::MessageBuilder<TimeValueV1> msg_builder;
 
-    msg_builder.builder().setTime(time);
+    msg_builder.builder().setTime(tp.time_since_epoch().count());
     msg_builder.builder().setValue(value);
 
     conn.publish(msg_builder.to_message(addr), on_publish);

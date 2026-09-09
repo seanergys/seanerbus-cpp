@@ -8,6 +8,7 @@
 #include <seanerbus/client/simple_event_loop.hpp>
 #include <seanerbus/helpers/epoll.hpp>
 #include <seanerbus/helpers/time_series.hpp>
+#include <seanerbus/time/time.hpp>
 
 #include <vector>
 
@@ -156,4 +157,15 @@ TEST_CASE("Epoll construct works")
 
     REQUIRE(wait_res->events & EPOLLIN);
     REQUIRE(wait_res->data.fd == fd);
+}
+
+TEST_CASE("clock works")
+{
+    time_t test = 1337;
+
+    auto tp = seanerbus::time::clock::from_time_t(test);
+    REQUIRE(test == seanerbus::time::clock::to_time_t(tp));
+    auto tp2 = seanerbus::time::clock::now();
+    auto timenow = seanerbus::time::clock::to_time_t(tp2);
+    std::cerr << ctime(&timenow);
 }

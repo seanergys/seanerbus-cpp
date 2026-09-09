@@ -7,6 +7,7 @@
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/helpers/noexcept.hpp>
 #include <seanerbus/helpers/resolve.hpp>
+#include <seanerbus/time/time.hpp>
 
 #include <variant>
 
@@ -296,6 +297,7 @@ void get_aggregate(
  * has been encountered.
  */
 void publish_time_value(
-    client::Connection& conn, const msg::Address& addr, uint64_t time, double value,
+    client::Connection& conn, const msg::Address& addr, seanerbus::time::clock::time_point tp,
+    double value,
     const std::function<void(client::Connection& conn, Expected<void, Error>)>& on_publish);
 } // namespace seanerbus::helpers
