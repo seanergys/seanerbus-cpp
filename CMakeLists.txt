@@ -127,6 +127,15 @@ if(BUILD_PYTHON_BINDINGS)
     nanobind_add_module(seanerbus_cpp_py_impl src/python/bindings.cpp)
     target_link_libraries(seanerbus_cpp_py_impl PUBLIC Seanerbus::seanerbus)
     install(TARGETS seanerbus_cpp_py_impl LIBRARY DESTINATION seanerbus_cpp_py)
+    nanobind_add_stub(
+      seanerbus_cpp_py_impl_stub
+      MODULE seanerbus_cpp_py_impl
+      OUTPUT seanerbus_cpp_py_impl.pyi
+      MARKER_FILE py.typed
+      PYTHON_PATH $<TARGET_FILE_DIR:seanerbus_cpp_py_impl>
+      DEPENDS seanerbus_cpp_py_impl
+    )
+    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/py.typed ${CMAKE_CURRENT_BINARY_DIR}/seanerbus_cpp_py_impl.pyi DESTINATION "seanerbus_cpp_py")
 endif()
 if(PROJECT_IS_TOP_LEVEL)
     find_package(Catch2 CONFIG)
