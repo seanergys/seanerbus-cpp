@@ -212,7 +212,7 @@ class Message
 public:
     Message(Address address, uint64_t payload_type, std::vector<std::byte> payload,
             uint64_t matching_id = 0)
-    : payload_type_(payload_type), payload_(payload), address_(address)
+    : payload_type_(payload_type), payload_(std::move(payload)), address_(address)
 
     {
         if (matching_id == 0)
@@ -447,7 +447,7 @@ public:
     }
 
 private:
-    MessageReader(Message msg)
+    MessageReader(const Message& msg)
     {
         bld_ = std::make_unique<capnp::MallocMessageBuilder>();
         capnp::initMessageBuilderFromFlatArrayCopy(

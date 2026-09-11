@@ -21,24 +21,29 @@ extern "C"
 #include <sys/eventfd.h>
 }
 
-class TwoPartyHelper
+class MultiPartyHelper
 {
 
 public:
-    TwoPartyHelper(std::function<void(seanerbus::client::Connection& conn)> party1,
-                   std::function<void(seanerbus::client::Connection& conn)> party2)
-    : party1(party1), party2(party2)
+    MultiPartyHelper(std::vector<std::function<void(seanerbus::client::Connection& conn)>> parties)
+    : parties_(std::move(parties))
     {
     }
 
     void run()
     {
-        std::thread t1(runner, party1);
-        sleep(1);
-        std::thread t2(runner, party2);
+        std::vector<std::thread> threads;
 
-        t1.join();
-        t2.join();
+        for (const auto& party : parties_)
+        {
+            threads.emplace_back(runner, party);
+            sleep(1);
+        }
+
+        for (auto& thread : threads)
+        {
+            thread.join();
+        }
     }
 
     static void runner(std::function<void(seanerbus::client::Connection& conn)> party)
@@ -58,84 +63,86 @@ public:
     }
 
 private:
-    std::function<void(seanerbus::client::Connection& conn)> party1, party2;
+    std::vector<std::function<void(seanerbus::client::Connection& conn)>> parties_;
 };
 
 TEST_CASE("publish_time_value works")
 {
 
-    TwoPartyHelper hl(
-        [](auto& conn) {
-            conn.subscribe(seanerbus::msg::Address(100, 10), [](auto& conn, auto err) {
-                REQUIRE(err.ok());
+    MultiPartyHelper hl(
+        { [](auto& conn) {
+             conn.subscribe(seanerbus::msg::Address(100, 10), [](auto& conn, auto err) {
+                 REQUIRE(err.ok());
 
-                auto msg = err.unwrap_ok();
+                 auto msg = err.unwrap_ok();
 
-                REQUIRE(msg.payload_type() == MessageTypes::TIME_VALUE_V1);
+                 REQUIRE(msg.payload_type() == MessageTypes::TIME_VALUE_V1);
 
-                auto rd = seanerbus::msg::MessageReader<TimeValueV1>::from_msg(msg).unwrap_ok();
+                 auto rd = seanerbus::msg::MessageReader<TimeValueV1>::from_msg(msg).unwrap_ok();
 
-                REQUIRE(seanerbus::time::clock::to_time_t(seanerbus::time::clock::time_point(
-                            std::chrono::nanoseconds(rd.reader().getTime()))) == 100);
-                REQUIRE(rd.reader().getValue() == 2);
-                conn.shutdown();
-            });
-        },
-        [](auto& conn) {
-            seanerbus::time_series::publish_time_value(conn, seanerbus::msg::Address(100, 10),
-                                                       seanerbus::time::clock::from_time_t(100), 2,
-                                                       [](auto& conn, auto err) {
-                                                           err.unwrap_ok();
-                                                           conn.shutdown();
-                                                       });
-        });
+                 REQUIRE(seanerbus::time::clock::to_time_t(seanerbus::time::clock::time_point(
+                             std::chrono::nanoseconds(rd.reader().getTime()))) == 100);
+                 REQUIRE(rd.reader().getValue() == 2);
+                 conn.shutdown();
+             });
+         },
+          [](auto& conn) {
+              seanerbus::time_series::publish_time_value(conn, seanerbus::msg::Address(100, 10),
+                                                         seanerbus::time::clock::from_time_t(100),
+                                                         2, [](auto& conn, auto err) {
+                                                             err.unwrap_ok();
+                                                             conn.shutdown();
+                                                         });
+          } });
 
     hl.run();
 }
 
 TEST_CASE("req/res works")
 {
-    TwoPartyHelper hl(
-        [](auto& conn) {
-            conn.register_endpoint(seanerbus::msg::Address(100, 100), [](auto& conn, auto res) {
-                REQUIRE(res.ok());
+    MultiPartyHelper hl(
+        { [](auto& conn) {
+             conn.register_endpoint(seanerbus::msg::Address(100, 100), [](auto& conn, auto res) {
+                 REQUIRE(res.ok());
 
-                auto msg = res.unwrap_ok();
+                 auto msg = res.unwrap_ok();
 
-                REQUIRE(msg.payload_type() == HelloWorldReqV1::TYPE);
+                 REQUIRE(msg.payload_type() == HelloWorldReqV1::TYPE);
 
-                auto rd = seanerbus::msg::MessageReader<HelloWorldReqV1>::from_msg(msg).unwrap_ok();
+                 auto rd =
+                     seanerbus::msg::MessageReader<HelloWorldReqV1>::from_msg(msg).unwrap_ok();
 
-                auto bd = seanerbus::msg::MessageBuilder<HelloWorldResV1>();
+                 auto bd = seanerbus::msg::MessageBuilder<HelloWorldResV1>();
 
-                bd.builder().setMsg(std::string("Thank you for your \"") +
-                                    rd.reader().getMsg().cStr() + std::string("\""));
+                 bd.builder().setMsg(std::string("Thank you for your \"") +
+                                     rd.reader().getMsg().cStr() + std::string("\""));
 
-                REQUIRE(std::string(rd.reader().getMsg().cStr()) == "Hello World");
+                 REQUIRE(std::string(rd.reader().getMsg().cStr()) == "Hello World");
 
-                conn.respond_to(msg, bd.to_message(msg.address()),
-                                [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
-            });
-        },
-        [](auto& conn) {
-            seanerbus::msg::MessageBuilder<HelloWorldReqV1> bd;
+                 conn.respond_to(msg, bd.to_message(msg.address()),
+                                 [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
+             });
+         },
+          [](auto& conn) {
+              seanerbus::msg::MessageBuilder<HelloWorldReqV1> bd;
 
-            bd.builder().setMsg("Hello World");
+              bd.builder().setMsg("Hello World");
 
-            conn.request(bd.to_message(seanerbus::msg::Address(100, 100)), [](auto& conn,
-                                                                              auto res) {
-                REQUIRE(res.ok());
-                auto msg = std::move(res.unwrap_ok());
+              conn.request(
+                  bd.to_message(seanerbus::msg::Address(100, 100)), [](auto& conn, auto res) {
+                      REQUIRE(res.ok());
+                      auto msg = std::move(res.unwrap_ok());
 
-                REQUIRE(msg.payload_type() == HelloWorldResV1::TYPE);
+                      REQUIRE(msg.payload_type() == HelloWorldResV1::TYPE);
 
-                auto rd = seanerbus::msg::MessageReader<HelloWorldResV1>::from_msg(msg).unwrap_ok();
+                      auto rd =
+                          seanerbus::msg::MessageReader<HelloWorldResV1>::from_msg(msg).unwrap_ok();
 
-                REQUIRE(std::string(rd.reader().getMsg().cStr()) ==
-                        "Thank you for your \"Hello World\"");
-                conn.shutdown();
-            });
-        });
+                      REQUIRE(std::string(rd.reader().getMsg().cStr()) ==
+                              "Thank you for your \"Hello World\"");
+                      conn.shutdown();
+                  });
+          } });
 
     hl.run();
 }
@@ -160,240 +167,383 @@ TEST_CASE("req without res fails")
 
 TEST_CASE("resolve works")
 {
-    TwoPartyHelper hl(
-        [](auto& conn) {
-            conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
-                REQUIRE(res.ok());
+    MultiPartyHelper hl(
+        { [](auto& conn) {
+             conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
+                 REQUIRE(res.ok());
 
-                auto msg = res.unwrap_ok();
+                 auto msg = res.unwrap_ok();
 
-                REQUIRE(msg.payload_type() == ResolveReqV1::TYPE);
+                 REQUIRE(msg.payload_type() == ResolveReqV1::TYPE);
 
-                auto rd = seanerbus::msg::MessageReader<ResolveReqV1>::from_msg(msg).unwrap_ok();
+                 auto rd = seanerbus::msg::MessageReader<ResolveReqV1>::from_msg(msg).unwrap_ok();
 
-                REQUIRE(std::string(rd.reader().getAttributes()[0].getKey().cStr()) == "foo");
-                REQUIRE(std::string(rd.reader().getAttributes()[0].getValue().cStr()) == "bar");
+                 REQUIRE(std::string(rd.reader().getAttributes()[0].getKey().cStr()) == "foo");
+                 REQUIRE(std::string(rd.reader().getAttributes()[0].getValue().cStr()) == "bar");
 
-                auto bd = seanerbus::msg::MessageBuilder<ResolveResV1>();
+                 auto bd = seanerbus::msg::MessageBuilder<ResolveResV1>();
 
-                seanerbus::msg::Address addr(0xf00, 0xba5);
-                bd.builder().initMatchingInterfaces(1);
-                bd.builder().getMatchingInterfaces()[0].setUpper(addr.u_.upper);
-                bd.builder().getMatchingInterfaces()[0].setLower(addr.u_.lower);
+                 seanerbus::msg::Address addr(0xf00, 0xba5);
+                 bd.builder().initMatchingInterfaces(1);
+                 bd.builder().getMatchingInterfaces()[0].setUpper(addr.u_.upper);
+                 bd.builder().getMatchingInterfaces()[0].setLower(addr.u_.lower);
 
-                conn.respond_to(msg, bd.to_message(msg.address()),
-                                [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
-            });
-        },
-        [](auto& conn) {
-            std::map<std::string, std::string> name = { { "foo", "bar" } };
-            seanerbus::resolve::resolve(conn, name, [](auto& conn, auto res) {
-                REQUIRE(res.ok());
-                auto addrs = res.unwrap_ok();
-                REQUIRE(addrs.size() == 1);
-                REQUIRE(addrs[0] == seanerbus::msg::Address(0xf00, 0xba5));
-                conn.shutdown();
-            });
-        });
+                 conn.respond_to(msg, bd.to_message(msg.address()),
+                                 [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
+             });
+         },
+          [](auto& conn) {
+              std::map<std::string, std::string> name = { { "foo", "bar" } };
+              seanerbus::resolve::resolve(conn, name, [](auto& conn, auto res) {
+                  REQUIRE(res.ok());
+                  auto addrs = res.unwrap_ok();
+                  REQUIRE(addrs.size() == 1);
+                  REQUIRE(addrs[0] == seanerbus::msg::Address(0xf00, 0xba5));
+                  conn.shutdown();
+              });
+          } });
 
     hl.run();
 }
 
 TEST_CASE("reverse resolve works")
 {
-    TwoPartyHelper hl(
-        [](auto& conn) {
-            conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
-                REQUIRE(res.ok());
+    MultiPartyHelper hl(
+        { [](auto& conn) {
+             conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
+                 REQUIRE(res.ok());
 
-                auto msg = res.unwrap_ok();
+                 auto msg = res.unwrap_ok();
 
-                REQUIRE(msg.payload_type() == ReverseResolveReqV1::TYPE);
+                 REQUIRE(msg.payload_type() == ReverseResolveReqV1::TYPE);
 
-                auto rd =
-                    seanerbus::msg::MessageReader<ReverseResolveReqV1>::from_msg(msg).unwrap_ok();
+                 auto rd =
+                     seanerbus::msg::MessageReader<ReverseResolveReqV1>::from_msg(msg).unwrap_ok();
 
-                auto addr = seanerbus::msg::Address(0xf00, 0xba5);
+                 auto addr = seanerbus::msg::Address(0xf00, 0xba5);
 
-                REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
-                REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
-                auto bd = seanerbus::msg::MessageBuilder<ReverseResolveResV1>();
+                 REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
+                 REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
+                 auto bd = seanerbus::msg::MessageBuilder<ReverseResolveResV1>();
 
-                bd.builder().initName(1);
-                bd.builder().getName()[0].setKey("foo");
-                bd.builder().getName()[0].setValue("bar");
+                 bd.builder().initName(1);
+                 bd.builder().getName()[0].setKey("foo");
+                 bd.builder().getName()[0].setValue("bar");
 
-                conn.respond_to(msg, bd.to_message(msg.address()),
-                                [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
-            });
-        },
-        [](auto& conn) {
-            seanerbus::resolve::reverse_resolve(
-                conn, seanerbus::msg::Address(0xf00, 0xba5), [](auto& conn, auto res) {
-                    REQUIRE(res.ok());
-                    auto addrs = res.unwrap_ok();
-                    REQUIRE(addrs.size() == 1);
-                    std::map<std::string, std::string> name = { { "foo", "bar" } };
-                    REQUIRE(addrs == name);
-                    conn.shutdown();
-                });
-        });
+                 conn.respond_to(msg, bd.to_message(msg.address()),
+                                 [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
+             });
+         },
+          [](auto& conn) {
+              seanerbus::resolve::reverse_resolve(
+                  conn, seanerbus::msg::Address(0xf00, 0xba5), [](auto& conn, auto res) {
+                      REQUIRE(res.ok());
+                      auto addrs = res.unwrap_ok();
+                      REQUIRE(addrs.size() == 1);
+                      std::map<std::string, std::string> name = { { "foo", "bar" } };
+                      REQUIRE(addrs == name);
+                      conn.shutdown();
+                  });
+          } });
 
     hl.run();
 }
 
 TEST_CASE("register resolve works")
 {
-    TwoPartyHelper hl(
-        [](auto& conn) {
-            conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
-                REQUIRE(res.ok());
+    MultiPartyHelper hl(
+        { [](auto& conn) {
+             conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
+                 REQUIRE(res.ok());
 
-                auto msg = res.unwrap_ok();
+                 auto msg = res.unwrap_ok();
 
-                REQUIRE(msg.payload_type() == RegisterResolveReqV1::TYPE);
+                 REQUIRE(msg.payload_type() == RegisterResolveReqV1::TYPE);
 
-                auto rd =
-                    seanerbus::msg::MessageReader<RegisterResolveReqV1>::from_msg(msg).unwrap_ok();
+                 auto rd =
+                     seanerbus::msg::MessageReader<RegisterResolveReqV1>::from_msg(msg).unwrap_ok();
 
-                auto addr = seanerbus::msg::Address(0xf00, 0xba5);
+                 auto addr = seanerbus::msg::Address(0xf00, 0xba5);
 
-                REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
-                REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
-                REQUIRE(std::string(rd.reader().getName()[0].getKey().cStr()) == "foo");
-                REQUIRE(std::string(rd.reader().getName()[0].getValue().cStr()) == "bar");
-                auto bd = seanerbus::msg::MessageBuilder<ErrorResV1>();
+                 REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
+                 REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
+                 REQUIRE(std::string(rd.reader().getName()[0].getKey().cStr()) == "foo");
+                 REQUIRE(std::string(rd.reader().getName()[0].getValue().cStr()) == "bar");
+                 auto bd = seanerbus::msg::MessageBuilder<ErrorResV1>();
 
-                bd.builder().setErrorCode(0);
-                conn.respond_to(msg, bd.to_message(msg.address()),
-                                [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
-            });
-        },
-        [](auto& conn) {
-            seanerbus::resolve::register_resolve(conn, { { "foo", "bar" } },
-                                                 seanerbus::msg::Address(0xf00, 0xba5),
-                                                 [](auto& conn, auto res) {
-                                                     REQUIRE(res.ok());
-                                                     conn.shutdown();
-                                                 });
-        });
+                 bd.builder().setErrorCode(0);
+                 conn.respond_to(msg, bd.to_message(msg.address()),
+                                 [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
+             });
+         },
+          [](auto& conn) {
+              seanerbus::resolve::register_resolve(conn, { { "foo", "bar" } },
+                                                   seanerbus::msg::Address(0xf00, 0xba5),
+                                                   [](auto& conn, auto res) {
+                                                       REQUIRE(res.ok());
+                                                       conn.shutdown();
+                                                   });
+          } });
 
     hl.run();
 }
 
 TEST_CASE("register resolve works when errors")
 {
-    TwoPartyHelper hl(
-        [](auto& conn) {
-            conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
-                REQUIRE(res.ok());
+    MultiPartyHelper hl(
+        { [](auto& conn) {
+             conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
+                 REQUIRE(res.ok());
 
-                auto msg = res.unwrap_ok();
+                 auto msg = res.unwrap_ok();
 
-                REQUIRE(msg.payload_type() == RegisterResolveReqV1::TYPE);
+                 REQUIRE(msg.payload_type() == RegisterResolveReqV1::TYPE);
 
-                auto rd =
-                    seanerbus::msg::MessageReader<RegisterResolveReqV1>::from_msg(msg).unwrap_ok();
+                 auto rd =
+                     seanerbus::msg::MessageReader<RegisterResolveReqV1>::from_msg(msg).unwrap_ok();
 
-                auto addr = seanerbus::msg::Address(0xf00, 0xba5);
+                 auto addr = seanerbus::msg::Address(0xf00, 0xba5);
 
-                REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
-                REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
-                REQUIRE(std::string(rd.reader().getName()[0].getKey().cStr()) == "foo");
-                REQUIRE(std::string(rd.reader().getName()[0].getValue().cStr()) == "bar");
-                auto bd = seanerbus::msg::MessageBuilder<ErrorResV1>();
+                 REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
+                 REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
+                 REQUIRE(std::string(rd.reader().getName()[0].getKey().cStr()) == "foo");
+                 REQUIRE(std::string(rd.reader().getName()[0].getValue().cStr()) == "bar");
+                 auto bd = seanerbus::msg::MessageBuilder<ErrorResV1>();
 
-                bd.builder().setErrorCode(1);
-                bd.builder().setWhat("Test failure!");
-                conn.respond_to(msg, bd.to_message(msg.address()),
-                                [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
-            });
-        },
-        [](auto& conn) {
-            seanerbus::resolve::register_resolve(
-                conn, { { "foo", "bar" } }, seanerbus::msg::Address(0xf00, 0xba5),
-                [](auto& conn, auto res) {
-                    REQUIRE(!res.ok());
+                 bd.builder().setErrorCode(1);
+                 bd.builder().setWhat("Test failure!");
+                 conn.respond_to(msg, bd.to_message(msg.address()),
+                                 [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
+             });
+         },
+          [](auto& conn) {
+              seanerbus::resolve::register_resolve(
+                  conn, { { "foo", "bar" } }, seanerbus::msg::Address(0xf00, 0xba5),
+                  [](auto& conn, auto res) {
+                      REQUIRE(!res.ok());
 
-                    REQUIRE(std::string(res.unwrap_error().what()) == "Test failure!");
-                    conn.shutdown();
-                });
-        });
+                      REQUIRE(std::string(res.unwrap_error().what()) == "Test failure!");
+                      conn.shutdown();
+                  });
+          } });
 
     hl.run();
 }
 
-TEST_CASE("unregister resolve works")
+TEST_CASE("get_aggregate() works")
 {
-    TwoPartyHelper hl(
-        [](auto& conn) {
-            conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
-                REQUIRE(res.ok());
+    MultiPartyHelper hl(
+        { [](auto& conn) {
+             conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
+                 REQUIRE(res.ok());
 
-                auto msg = res.unwrap_ok();
+                 auto msg = res.unwrap_ok();
 
-                REQUIRE(msg.payload_type() == UnregisterResolveReqV1::TYPE);
+                 REQUIRE(msg.payload_type() == ResolveReqV1::TYPE);
 
-                auto rd = seanerbus::msg::MessageReader<UnregisterResolveReqV1>::from_msg(msg)
-                              .unwrap_ok();
+                 auto rd = seanerbus::msg::MessageReader<ResolveReqV1>::from_msg(msg).unwrap_ok();
 
-                auto addr = seanerbus::msg::Address(0xf00, 0xba5);
+                 REQUIRE(std::string(rd.reader().getAttributes()[0].getKey().cStr()) == "service");
+                 REQUIRE(std::string(rd.reader().getAttributes()[0].getValue().cStr()) ==
+                         "time_series_db");
 
-                REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
-                REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
-                auto bd = seanerbus::msg::MessageBuilder<ErrorResV1>();
+                 auto bd = seanerbus::msg::MessageBuilder<ResolveResV1>();
 
-                bd.builder().setErrorCode(0);
-                conn.respond_to(msg, bd.to_message(msg.address()),
-                                [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
-            });
-        },
-        [](auto& conn) {
-            seanerbus::resolve::unregister_resolve(conn, seanerbus::msg::Address(0xf00, 0xba5),
-                                                   [](auto& conn, auto res) {
-                                                       REQUIRE(res.ok());
-                                                       conn.shutdown();
-                                                   });
-        });
+                 seanerbus::msg::Address addr(0x0, 0x1);
+                 bd.builder().initMatchingInterfaces(1);
+                 bd.builder().getMatchingInterfaces()[0].setUpper(addr.u_.upper);
+                 bd.builder().getMatchingInterfaces()[0].setLower(addr.u_.lower);
+
+                 conn.respond_to(msg, bd.to_message(msg.address()),
+                                 [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
+             });
+         },
+          [](auto& conn) {
+              conn.register_endpoint(seanerbus::msg::Address(0, 1), [](auto& conn, auto res) {
+                  REQUIRE(res.ok());
+
+                  auto msg = res.unwrap_ok();
+
+                  REQUIRE(msg.payload_type() == HistoryReqV1::TYPE);
+
+                  auto rd = seanerbus::msg::MessageReader<HistoryReqV1>::from_msg(msg).unwrap_ok();
+
+                  auto addr = seanerbus::msg::Address(0x0, 0x1);
+
+                  REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
+                  REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
+                  REQUIRE(rd.reader().getStartTime() == 0);
+                  REQUIRE(rd.reader().getEndTime() == 100);
+                  REQUIRE(rd.reader().getHistoryType() == HistoryType::AGGREGATE);
+
+                  seanerbus::time_series::Aggregate aggr(10.0, 20.0, 30.0, 40UL, 50.0, 60UL);
+                  auto bd = seanerbus::msg::MessageBuilder<HistoryResV1>();
+
+                  seanerbus::time_series::History hist({ 0, 1, 2 }, { aggr });
+                  hist.to_capnp(bd.builder().initHist());
+                  conn.respond_to(msg, bd.to_message(msg.address()),
+                                  [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
+              });
+          },
+          [](auto& conn) {
+              seanerbus::time_series::get_aggregate(conn, seanerbus::msg::Address(0, 1), 0, 100,
+                                                    [](auto& conn, auto res) {
+                                                        REQUIRE(res.ok());
+                                                        auto aggr = res.unwrap_ok();
+
+                                                        conn.shutdown();
+                                                    });
+          } });
+
+    hl.run();
+}
+
+TEST_CASE("get_timeline() works")
+{
+    MultiPartyHelper hl(
+        { [](auto& conn) {
+             conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
+                 REQUIRE(res.ok());
+
+                 auto msg = res.unwrap_ok();
+
+                 REQUIRE(msg.payload_type() == ResolveReqV1::TYPE);
+
+                 auto rd = seanerbus::msg::MessageReader<ResolveReqV1>::from_msg(msg).unwrap_ok();
+
+                 REQUIRE(std::string(rd.reader().getAttributes()[0].getKey().cStr()) == "service");
+                 REQUIRE(std::string(rd.reader().getAttributes()[0].getValue().cStr()) ==
+                         "time_series_db");
+
+                 auto bd = seanerbus::msg::MessageBuilder<ResolveResV1>();
+
+                 seanerbus::msg::Address addr(0x0, 0x2);
+                 bd.builder().initMatchingInterfaces(1);
+                 bd.builder().getMatchingInterfaces()[0].setUpper(addr.u_.upper);
+                 bd.builder().getMatchingInterfaces()[0].setLower(addr.u_.lower);
+
+                 conn.respond_to(msg, bd.to_message(msg.address()),
+                                 [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
+             });
+         },
+          [](auto& conn) {
+              conn.register_endpoint(seanerbus::msg::Address(0, 2), [](auto& conn, auto res) {
+                  REQUIRE(res.ok());
+
+                  auto msg = res.unwrap_ok();
+
+                  REQUIRE(msg.payload_type() == HistoryReqV1::TYPE);
+
+                  auto rd = seanerbus::msg::MessageReader<HistoryReqV1>::from_msg(msg).unwrap_ok();
+
+                  auto addr = seanerbus::msg::Address(0x0, 0x1);
+
+                  REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
+                  REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
+                  REQUIRE(rd.reader().getStartTime() == 0);
+                  REQUIRE(rd.reader().getEndTime() == 100);
+                  REQUIRE(rd.reader().getIntervalMax() == 1);
+                  REQUIRE(rd.reader().getHistoryType() == HistoryType::FLEX_TIMELINE);
+                  auto bd = seanerbus::msg::MessageBuilder<HistoryResV1>();
+
+                  seanerbus::time_series::History hist({ 0, 1, 2 }, { 3, 4, 5 });
+                  hist.to_capnp(bd.builder().initHist());
+                  conn.respond_to(msg, bd.to_message(msg.address()),
+                                  [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
+              });
+          },
+          [](auto& conn) {
+              seanerbus::time_series::get_timeline(
+                  conn, seanerbus::msg::Address(0, 1), 0, 100, 1, [](auto& conn, auto res) {
+                      REQUIRE(res.ok());
+
+                      auto hist = res.unwrap_ok();
+                      REQUIRE(hist.is_raw());
+                      REQUIRE(hist.to_raw_values().ok());
+
+                      std::vector<double> value = { 3, 4, 5 };
+                      std::vector<int64_t> time = { 0, 1, 2 };
+                      REQUIRE(hist.to_raw_values().unwrap_ok() == value);
+                      REQUIRE(hist.get_time_delta() == time);
+                      conn.shutdown();
+                  });
+          } });
 
     hl.run();
 }
 
 TEST_CASE("unregister resolve works when errors")
 {
-    TwoPartyHelper hl(
-        [](auto& conn) {
-            conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
-                REQUIRE(res.ok());
+    MultiPartyHelper hl(
+        { [](auto& conn) {
+             conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
+                 REQUIRE(res.ok());
 
-                auto msg = res.unwrap_ok();
+                 auto msg = res.unwrap_ok();
 
-                REQUIRE(msg.payload_type() == UnregisterResolveReqV1::TYPE);
+                 REQUIRE(msg.payload_type() == UnregisterResolveReqV1::TYPE);
 
-                auto rd = seanerbus::msg::MessageReader<UnregisterResolveReqV1>::from_msg(msg)
-                              .unwrap_ok();
+                 auto rd = seanerbus::msg::MessageReader<UnregisterResolveReqV1>::from_msg(msg)
+                               .unwrap_ok();
 
-                auto addr = seanerbus::msg::Address(0xf00, 0xba5);
+                 auto addr = seanerbus::msg::Address(0xf00, 0xba5);
 
-                REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
-                REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
-                auto bd = seanerbus::msg::MessageBuilder<ErrorResV1>();
+                 REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
+                 REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
+                 auto bd = seanerbus::msg::MessageBuilder<ErrorResV1>();
 
-                bd.builder().setErrorCode(1);
-                bd.builder().setWhat("Test failure!");
-                conn.respond_to(msg, bd.to_message(msg.address()),
-                                [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
-            });
-        },
-        [](auto& conn) {
-            seanerbus::resolve::unregister_resolve(
-                conn, seanerbus::msg::Address(0xf00, 0xba5), [](auto& conn, auto res) {
-                    REQUIRE(!res.ok());
+                 bd.builder().setErrorCode(1);
+                 bd.builder().setWhat("Test failure!");
+                 conn.respond_to(msg, bd.to_message(msg.address()),
+                                 [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
+             });
+         },
+          [](auto& conn) {
+              seanerbus::resolve::unregister_resolve(
+                  conn, seanerbus::msg::Address(0xf00, 0xba5), [](auto& conn, auto res) {
+                      REQUIRE(!res.ok());
 
-                    REQUIRE(std::string(res.unwrap_error().what()) == "Test failure!");
-                    conn.shutdown();
-                });
-        });
+                      REQUIRE(std::string(res.unwrap_error().what()) == "Test failure!");
+                      conn.shutdown();
+                  });
+          } });
 
     hl.run();
+}
+
+TEST_CASE("unregister_resolve() works")
+{
+    MultiPartyHelper hl(
+        { [](auto& conn) {
+             conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
+                 REQUIRE(res.ok());
+
+                 auto msg = res.unwrap_ok();
+
+                 REQUIRE(msg.payload_type() == UnregisterResolveReqV1::TYPE);
+
+                 auto rd = seanerbus::msg::MessageReader<UnregisterResolveReqV1>::from_msg(msg)
+                               .unwrap_ok();
+
+                 auto addr = seanerbus::msg::Address(0xf00, 0xba5);
+
+                 REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
+                 REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
+                 auto bd = seanerbus::msg::MessageBuilder<ErrorResV1>();
+
+                 bd.builder().setErrorCode(1);
+                 bd.builder().setWhat("Test failure!");
+                 conn.respond_to(msg, bd.to_message(msg.address()),
+                                 [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
+             });
+         },
+          [](auto& conn) {
+              seanerbus::resolve::unregister_resolve(
+                  conn, seanerbus::msg::Address(0xf00, 0xba5), [](auto& conn, auto res) {
+                      REQUIRE(!res.ok());
+
+                      REQUIRE(std::string(res.unwrap_error().what()) == "Test failure!");
+                      conn.shutdown();
+                  });
+          } });
 }

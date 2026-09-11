@@ -38,7 +38,7 @@ void Connection::handle()
         return;
     }
 
-    int fd = res.value().data.fd;
+    const int fd = res.value().data.fd;
 
     if (fd == eventfd_)
     {
