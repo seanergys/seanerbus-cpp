@@ -136,7 +136,7 @@ void register_resolve_res_fn(
 
     auto msg_reader = msg_reader_res.unwrap_ok();
 
-    if (static_cast<ErrorCodeV1>(msg_reader.reader().getErrorCode()) == ErrorCodeV1::OK)
+    if (msg_reader.reader().getErrorCode() == 0)
     {
         on_register_resolve(conn, Expected<void, Error>());
         return;
@@ -192,7 +192,7 @@ void unregister_resolve_res_fn(
 
     auto msg_reader = msg_reader_res.unwrap_ok();
 
-    if (static_cast<ErrorCodeV1>(msg_reader.reader().getErrorCode()) == ErrorCodeV1::OK)
+    if (msg_reader.reader().getErrorCode() == 0)
     {
         on_unregister_resolve(conn, Expected<void, Error>());
         return;
