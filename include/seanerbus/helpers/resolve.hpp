@@ -29,8 +29,8 @@ namespace seanerbus::resolve
  * @param on_resolve callback to be called when the resolve has finished
  */
 void resolve(client::Connection& conn, const std::map<std::string, std::string>& name,
-             const std::function<void(client::Connection&,
-                                      Expected<std::vector<msg::Address>, Error>)>& on_resolve);
+             std::function<void(client::Connection&, Expected<std::vector<msg::Address>, Error>)>
+                 on_resolve);
 
 /**
  * Does the inverse of resolve: translates an address (e.g. "46703055-ebbb-470a-8d89-6c006fd76ce5")
@@ -46,8 +46,8 @@ void resolve(client::Connection& conn, const std::map<std::string, std::string>&
  */
 void reverse_resolve(
     client::Connection& conn, const msg::Address& addr,
-    const std::function<void(client::Connection&,
-                             Expected<std::map<std::string, std::string>, Error>)>& on_rev_resolve);
+    std::function<void(client::Connection&, Expected<std::map<std::string, std::string>, Error>)>
+        on_rev_resolve);
 
 /**
  * Registers a name to address mapping with the naming server.
@@ -70,7 +70,7 @@ void reverse_resolve(
 void register_resolve(
     client::Connection& conn, const std::map<std::string, std::string>& name,
     const msg::Address& addr,
-    const std::function<void(client::Connection&, Expected<void, Error>)>& on_register_resolve);
+    std::function<void(client::Connection&, Expected<void, Error>)> on_register_resolve);
 
 /**
  * Unregisters a name -> address mapping.
@@ -83,5 +83,5 @@ void register_resolve(
  */
 void unregister_resolve(
     client::Connection& conn, const msg::Address& addr,
-    const std::function<void(client::Connection&, Expected<void, Error>)>& on_unregister_resolve);
+    std::function<void(client::Connection&, Expected<void, Error>)> on_unregister_resolve);
 } // namespace seanerbus::helpers

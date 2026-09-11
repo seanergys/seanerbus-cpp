@@ -52,20 +52,25 @@ void SimpleEventLoop::run()
             return;
         }
 
-        auto fd = res.unwrap_ok();
+        auto epoll_ev = res.unwrap_ok();
 
-        if (!fd.has_value())
+        if (!epoll_ev.has_value())
         {
             continue;
         }
 
-        if (fd.value().data.fd == signal_fd_)
+        auto fd = epoll_ev->data.fd;
+
+        if (fd == signal_fd_)
         {
             sigint_handler();
+            continue;
         }
-        else
+
+        if (fd == conn_.get_fd())
         {
             conn_.handle();
+            continue;
         }
     }
 }

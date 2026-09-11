@@ -4,7 +4,7 @@
 
 cd ../demobus
 cargo build
-RUST_LOG=trace ./target/debug/seanerbus &
+RUST_LOG=trace ./target/debug/demobus &
 sleep 2
 cd ../build
 ctest --output-on-failure

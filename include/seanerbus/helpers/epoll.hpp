@@ -124,7 +124,7 @@ public:
     [[nodiscard]] Expected<std::optional<struct epoll_event>, Error>
     wait_blocking() // NOLINT(readability-make-member-function-const)
     {
-        while (1)
+        while (true)
         {
             struct epoll_event ev;
             const int res = epoll_wait(epoll_fd_, &ev, 1, -1);
