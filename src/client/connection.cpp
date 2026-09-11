@@ -38,18 +38,23 @@ void Connection::handle()
         return;
     }
 
-    if (res.value().data.fd == eventfd_)
+    int fd = res.value().data.fd;
+
+    if (fd == eventfd_)
     {
         return;
     }
 
-    if (res.value().data.fd == pub_sub_conn_->get_fd())
+    if (fd == pub_sub_conn_->get_fd())
     {
         pub_sub_conn_->handle();
+        return;
     }
-    if (res.value().data.fd == req_res_conn_->get_fd())
+
+    if (fd == req_res_conn_->get_fd())
     {
         req_res_conn_->handle();
+        return;
     }
 }
 

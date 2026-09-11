@@ -22,12 +22,14 @@ void resolve_res_fn(
     if (!res.ok())
     {
         on_resolve(conn, Unexpected(res.unwrap_error()));
+        return;
     }
     auto msg_reader_res = msg::MessageReader<ResolveResV1>::from_msg(res.unwrap_ok());
 
     if (!msg_reader_res.ok())
     {
         on_resolve(conn, Unexpected(msg_reader_res.unwrap_error()));
+        return;
     }
 
     auto msg_reader = msg_reader_res.unwrap_ok();
@@ -41,9 +43,9 @@ void resolve_res_fn(
 }
 } // namespace
 
-void resolve(client::Connection& conn, const std::map<std::string, std::string>& name,
-             const std::function<void(client::Connection&,
-                                      Expected<std::vector<msg::Address>, Error>)>& on_resolve)
+void resolve(
+    client::Connection& conn, const std::map<std::string, std::string>& name,
+    std::function<void(client::Connection&, Expected<std::vector<msg::Address>, Error>)> on_resolve)
 {
     msg::MessageBuilder<ResolveReqV1> req;
 
@@ -58,7 +60,7 @@ void resolve(client::Connection& conn, const std::map<std::string, std::string>&
         i++;
     }
 
-    conn.request(req.to_message(msg::Address::locator()), [&on_resolve](auto& conn, auto msg) {
+    conn.request(req.to_message(msg::Address::locator()), [on_resolve](auto& conn, auto msg) {
         resolve_res_fn(conn, std::move(msg), on_resolve);
     });
 }
@@ -74,12 +76,14 @@ void reverse_resolve_res_fn(
     if (!msg.ok())
     {
         on_rev_resolve(conn, Unexpected(msg.unwrap_error()));
+        return;
     }
     auto msg_reader_res = msg::MessageReader<ReverseResolveResV1>::from_msg(msg.unwrap_ok());
 
     if (!msg_reader_res.ok())
     {
         on_rev_resolve(conn, Unexpected(msg.unwrap_error()));
+        return;
     }
 
     auto msg_reader = msg_reader_res.unwrap_ok();
@@ -94,8 +98,8 @@ void reverse_resolve_res_fn(
 
 void reverse_resolve(
     client::Connection& conn, const msg::Address& addr,
-    const std::function<void(client::Connection&,
-                             Expected<std::map<std::string, std::string>, Error>)>& on_rev_resolve)
+    std::function<void(client::Connection&, Expected<std::map<std::string, std::string>, Error>)>
+        on_rev_resolve)
 {
 
     msg::MessageBuilder<ReverseResolveReqV1> msg_builder;
@@ -104,7 +108,7 @@ void reverse_resolve(
     msg_addr.setUpper(addr.u_.upper);
 
     conn.request(msg_builder.to_message(msg::Address::locator()),
-                 [&on_rev_resolve](auto& conn, auto msg) {
+                 [on_rev_resolve](auto& conn, auto msg) {
                      reverse_resolve_res_fn(conn, std::move(msg), on_rev_resolve);
                  });
 }
@@ -119,6 +123,7 @@ void register_resolve_res_fn(
     if (!msg.ok())
     {
         on_register_resolve(conn, Unexpected(msg.unwrap_error()));
+        return;
     }
 
     auto msg_reader_res = msg::MessageReader<ErrorResV1>::from_msg(msg.unwrap_ok());
@@ -126,6 +131,7 @@ void register_resolve_res_fn(
     if (!msg_reader_res.ok())
     {
         on_register_resolve(conn, Unexpected(msg.unwrap_error()));
+        return;
     }
 
     auto msg_reader = msg_reader_res.unwrap_ok();
@@ -133,6 +139,7 @@ void register_resolve_res_fn(
     if (static_cast<ErrorCodeV1>(msg_reader.reader().getErrorCode()) == ErrorCodeV1::OK)
     {
         on_register_resolve(conn, Expected<void, Error>());
+        return;
     }
     on_register_resolve(conn, Unexpected(Error(msg_reader.reader().getWhat().cStr())));
 }
@@ -141,7 +148,7 @@ void register_resolve_res_fn(
 void register_resolve(
     client::Connection& conn, const std::map<std::string, std::string>& name,
     const msg::Address& addr,
-    const std::function<void(client::Connection&, Expected<void, Error>)>& on_register_resolve)
+    std::function<void(client::Connection&, Expected<void, Error>)> on_register_resolve)
 {
 
     msg::MessageBuilder<RegisterResolveReqV1> msg_builder;
@@ -160,7 +167,7 @@ void register_resolve(
     msg_addr.setUpper(addr.u_.upper);
 
     conn.request(msg_builder.to_message(msg::Address::locator()),
-                 [&on_register_resolve](auto& conn, auto msg) {
+                 [on_register_resolve](auto& conn, auto msg) {
                      register_resolve_res_fn(conn, std::move(msg), on_register_resolve);
                  });
 }
@@ -174,11 +181,13 @@ void unregister_resolve_res_fn(
     if (!msg.ok())
     {
         on_unregister_resolve(conn, Unexpected(msg.unwrap_error()));
+        return;
     }
     auto msg_reader_res = msg::MessageReader<ErrorResV1>::from_msg(msg.unwrap_ok());
     if (!msg_reader_res.ok())
     {
         on_unregister_resolve(conn, Unexpected(msg.unwrap_error()));
+        return;
     }
 
     auto msg_reader = msg_reader_res.unwrap_ok();
@@ -186,6 +195,7 @@ void unregister_resolve_res_fn(
     if (static_cast<ErrorCodeV1>(msg_reader.reader().getErrorCode()) == ErrorCodeV1::OK)
     {
         on_unregister_resolve(conn, Expected<void, Error>());
+        return;
     }
     on_unregister_resolve(conn, Unexpected(Error(msg_reader.reader().getWhat().cStr())));
 }
@@ -193,7 +203,7 @@ void unregister_resolve_res_fn(
 
 void unregister_resolve(
     client::Connection& conn, const msg::Address& addr,
-    const std::function<void(client::Connection&, Expected<void, Error>)>& on_unregister_resolve)
+    std::function<void(client::Connection&, Expected<void, Error>)> on_unregister_resolve)
 {
     msg::MessageBuilder<::UnregisterResolveReqV1> msg_builder;
 
@@ -202,7 +212,7 @@ void unregister_resolve(
     msg_addr.setUpper(addr.u_.upper);
 
     conn.request(msg_builder.to_message(msg::Address::locator()),
-                 [&on_unregister_resolve](auto& conn, auto msg) {
+                 [on_unregister_resolve](auto& conn, auto msg) {
                      unregister_resolve_res_fn(conn, std::move(msg), on_unregister_resolve);
                  });
 }
