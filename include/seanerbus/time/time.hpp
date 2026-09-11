@@ -13,10 +13,10 @@ namespace seanerbus::time
 class clock
 {
 public:
-    typedef std::chrono::nanoseconds duration;
-    typedef duration::rep rep;
-    typedef duration::period period;
-    typedef std::chrono::time_point<seanerbus::time::clock> time_point;
+    using duration = std::chrono::nanoseconds;
+    using rep = duration::rep;
+    using period = duration::period;
+    using time_point = std::chrono::time_point<seanerbus::time::clock>;
 
     static time_point now() noexcept
     {

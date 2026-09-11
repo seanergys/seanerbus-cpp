@@ -12,6 +12,8 @@
 
 namespace nb = nanobind;
 
+namespace
+{
 class PythonMessage : public seanerbus::msg::Message
 {
 public:
@@ -20,11 +22,11 @@ public:
     {
     }
 
-    PythonMessage(seanerbus::msg::Message&& msg) : seanerbus::msg::Message(msg)
+    PythonMessage(seanerbus::msg::Message&& msg) : seanerbus::msg::Message(std::move(msg))
     {
     }
 
-    static std::vector<std::byte> bytes_to_vec(nb::bytes payload)
+    static std::vector<std::byte> bytes_to_vec(nb::bytes& payload)
     {
         std::vector<std::byte> vec;
         vec.resize(payload.size());
@@ -33,16 +35,11 @@ public:
     }
 };
 
-template class seanerbus::Expected<PythonMessage, seanerbus::Error>;
-template class seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error>;
-
 void subscribe_wrapper(
     seanerbus::client::Connection* conn, seanerbus::msg::Address addr,
     const std::function<void(seanerbus::client::Connection*,
                              seanerbus::Expected<PythonMessage, seanerbus::Error>)>& cb)
 {
-    seanerbus::Expected<PythonMessage, seanerbus::Error> foo =
-        seanerbus::Unexpected(seanerbus::Error("FOOBAR"));
     conn->subscribe(addr, [cb](auto& conn, auto res) {
         if (res.ok())
         {
@@ -60,8 +57,6 @@ void register_endpoint_wrapper(
     const std::function<void(seanerbus::client::Connection*,
                              seanerbus::Expected<PythonMessage, seanerbus::Error>)>& cb)
 {
-    seanerbus::Expected<PythonMessage, seanerbus::Error> foo =
-        seanerbus::Unexpected(seanerbus::Error("FOOBAR"));
     conn->register_endpoint(addr, [cb](auto& conn, auto res) {
         if (res.ok())
         {
@@ -74,6 +69,9 @@ void register_endpoint_wrapper(
     });
 }
 
+// NOLINTBEGIN(performance-unnecessary-value-param)
+//  Correct passing of references between Python and C++ is an art of its own.
+//  Despite what your linter might say, all these pass-by-values are correct.
 void publish_wrapper(seanerbus::client::Connection* conn, PythonMessage msg,
                      std::function<void(seanerbus::client::Connection*,
                                         seanerbus::Expected<void, seanerbus::Error>)>& cb)
@@ -105,7 +103,15 @@ void request_wrapper(seanerbus::client::Connection* conn, PythonMessage msg,
     });
 }
 
+} // namespace
+
+template class seanerbus::Expected<PythonMessage, seanerbus::Error>;
+template class seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error>;
+// NOLINTBEGIN(cppcoreguidelines-pro-type-cstyle-cast)
+// NOLINTBEGIN(misc-use-anonymous-namespace)
 NB_MODULE(seanerbus_cpp_py_impl, m)
+// NOLINTEND(misc-use-anonymous-namespace)
+// NOLINTEND(cppcoreguidelines-pro-type-cstyle-cast)
 {
     nb::class_<seanerbus::client::Connection>(m, "Connection")
         .def(nb::init<std::string&, std::string&>())
@@ -142,3 +148,4 @@ NB_MODULE(seanerbus_cpp_py_impl, m)
 
     nb::class_<seanerbus::msg::Address>(m, "Address").def(nb::init<std::string&>());
 }
+// NOLINTEND(performance-unnecessary-value-param)

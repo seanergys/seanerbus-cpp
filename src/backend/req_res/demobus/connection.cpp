@@ -36,6 +36,7 @@ void Connection::handle()
     if (!res.ok())
     {
         conn_.shutdown(Unexpected(res.unwrap_error()));
+        return;
     }
 
     auto ev = res.unwrap_ok();

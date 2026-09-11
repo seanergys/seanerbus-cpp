@@ -116,7 +116,10 @@ public:
     {
         m_.lock();
 
+        // NOLINTBEGIN(clang-analyzer-unix.BlockInCriticalSection)
+        // This is non-blocking
         const int res = recv(fd_, read_buffer_.end(), read_buffer_.remaining_capacity(), 0);
+        // NOLINTEND(clang-analyzer-unix.BlockInCriticalSection)
 
         // Receiving 0 bytes indicates that the connection has been closed
         if (res == 0)
@@ -284,9 +287,30 @@ public:
 
     void handle()
     {
-        auto ev = epoll_.wait().unwrap_ok();
+        auto ev_res = epoll_.wait();
 
-        if (ev->data.fd == eventfd_)
+        if (!ev_res.ok())
+        {
+            auto err = ev_res.unwrap_error();
+
+            if (err.get_error_code() == EAGAIN)
+            {
+                return;
+            }
+
+            conn_.shutdown(Unexpected(err));
+            return;
+        }
+        auto ev = ev_res.unwrap_ok();
+
+        if (!ev.has_value())
+        {
+            return;
+        }
+
+        auto fd = ev->data.fd;
+
+        if (fd == eventfd_)
         {
             if (!message_queue_.empty())
             {
@@ -299,8 +323,9 @@ public:
 
             uint64_t rd = 0;
             read(ev->data.fd, &rd, sizeof(rd));
+            return;
         }
-        else if (ev->data.fd == fd_)
+        if (fd == fd_)
         {
             if (ev->events & EPOLLIN)
             {
@@ -323,7 +348,7 @@ public:
     enqueue(backend::demobus::Message&& msg,
             const std::function<void(client::Connection&, Expected<msg::Message, Error>)>& on_send)
     {
-        std::lock_guard<std::mutex> g(m_);
+        const std::lock_guard<std::mutex> g(m_);
 
         uint64_t sentinel = 1;
         write(eventfd_, &sentinel, sizeof(sentinel));
@@ -344,7 +369,7 @@ public:
     void enqueue(backend::demobus::Message&& msg,
                  const std::function<void(client::Connection&, Expected<void, Error>)>& on_send)
     {
-        std::lock_guard<std::mutex> g(m_);
+        const std::lock_guard<std::mutex> g(m_);
 
         uint64_t sentinel = 1;
         write(eventfd_, &sentinel, sizeof(sentinel));

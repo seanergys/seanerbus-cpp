@@ -45,6 +45,7 @@ void SimpleEventLoop::run()
         if (!res.ok())
         {
             conn_.shutdown(Unexpected(res.unwrap_error()));
+            return;
         }
 
         if (conn_.is_shutdown())

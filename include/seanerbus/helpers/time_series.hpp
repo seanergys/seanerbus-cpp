@@ -31,6 +31,13 @@ public:
     {
     }
 
+    Aggregate(double minimum, double maximum, double sum, uint64_t count, double integral,
+              uint64_t active_time)
+    : minimum(minimum), maximum(maximum), sum(sum), count(count), integral(integral),
+      activeTime(active_time)
+    {
+    }
+
     Aggregate() = default;
 
     ~Aggregate() = default;
@@ -54,6 +61,13 @@ public:
         bld.setCount(count);
         bld.setIntegral(integral);
         bld.setActiveTime(activeTime);
+    }
+
+    friend bool operator==(const Aggregate& lhs, const Aggregate& rhs)
+    {
+        return lhs.minimum == rhs.minimum && lhs.maximum == rhs.maximum && lhs.sum == rhs.sum &&
+               lhs.count == rhs.count && lhs.integral == rhs.integral &&
+               lhs.activeTime == rhs.activeTime;
     }
 
     /**
@@ -102,6 +116,24 @@ public:
     {
     }
 
+    History(History&& other) noexcept
+    : time_delta(std::move(other.time_delta)), values(std::move(other.values))
+    {
+    }
+
+    History& operator=(History&& other) noexcept
+    {
+        this->time_delta = other.time_delta;
+        this->values = other.values;
+
+        return *this;
+    }
+
+    History(const History&) = delete;
+
+    History& operator=(const History&) = delete;
+
+    ~History() = default;
     /**
      * Creates a History from raw time-series values
      */
@@ -143,6 +175,8 @@ public:
             {
                 aggr_values.emplace_back(aggr);
             }
+
+            values = aggr_values;
             break;
         }
         case ::History::RawOrAgg::VALUE:
@@ -153,9 +187,16 @@ public:
             {
                 double_values.emplace_back(value);
             }
+
+            values = double_values;
         }
         break;
         }
+    }
+
+    friend bool operator==(const History& lhs, const History& rhs)
+    {
+        return lhs.time_delta == rhs.time_delta && lhs.values == rhs.values;
     }
 
     /**
@@ -214,7 +255,8 @@ public:
     {
         if (std::holds_alternative<std::vector<double>>(values))
         {
-            return std::move(std::get<std::vector<double>>(values));
+            auto val = values;
+            return std::move(std::get<std::vector<double>>(val));
         }
 
         return Unexpected(Error("Tried to get raw values from an aggregated history!"));
@@ -231,7 +273,8 @@ public:
     {
         if (std::holds_alternative<std::vector<Aggregate>>(values))
         {
-            return std::move(std::get<std::vector<Aggregate>>(values));
+            auto val = values;
+            return std::move(std::get<std::vector<Aggregate>>(val));
         }
         return Unexpected(Error("Tried to get raw values from an aggregated history!"));
     }
@@ -265,10 +308,9 @@ private:
  * @param on_timeline callback to call with the result of the timeline request.
  *
  */
-void get_timeline(
-    client::Connection& conn, const msg::Address& addr, uint64_t start, uint64_t end,
-    uint64_t interval_max,
-    const std::function<void(client::Connection&, Expected<History, Error>)>& on_timeline);
+void get_timeline(client::Connection& conn, const msg::Address& addr, uint64_t start, uint64_t end,
+                  uint64_t interval_max,
+                  std::function<void(client::Connection&, Expected<History, Error>)> on_timeline);
 
 /**
  * Get ONE aggregate of information about the a metric in the time frame start to end.
@@ -284,7 +326,7 @@ void get_timeline(
  */
 void get_aggregate(
     client::Connection& conn, const msg::Address& addr, uint64_t start, uint64_t end,
-    const std::function<void(client::Connection& conn, Expected<Aggregate, Error>)>& on_aggregate);
+    std::function<void(client::Connection& conn, Expected<Aggregate, Error>)> on_aggregate);
 
 /**
  * Publishes a single time value pair.
@@ -298,6 +340,5 @@ void get_aggregate(
  */
 void publish_time_value(
     client::Connection& conn, const msg::Address& addr, seanerbus::time::clock::time_point tp,
-    double value,
-    const std::function<void(client::Connection& conn, Expected<void, Error>)>& on_publish);
+    double value, std::function<void(client::Connection& conn, Expected<void, Error>)> on_publish);
 } // namespace seanerbus::helpers

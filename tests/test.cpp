@@ -169,3 +169,54 @@ TEST_CASE("clock works")
     auto timenow = seanerbus::time::clock::to_time_t(tp2);
     std::cerr << ctime(&timenow);
 }
+
+TEST_CASE("History to_capnp/from_capnp (raw) works")
+{
+
+    seanerbus::time_series::History hist({ 0, 1, 2 }, { 3, 4, 5 });
+
+    capnp::MallocMessageBuilder malloc_msg_;
+    auto bd = malloc_msg_.initRoot<History>();
+    hist.to_capnp(bd);
+    auto res = capnp::messageToFlatArray(malloc_msg_);
+    std::vector<std::byte> payload;
+    payload.resize(res.size() * sizeof(capnp::word));
+    memcpy(payload.data(), reinterpret_cast<const std::byte*>(res.begin()),
+           res.size() * sizeof(capnp::word));
+
+    capnp::MallocMessageBuilder malloc_msg2_;
+    capnp::initMessageBuilderFromFlatArrayCopy(
+        kj::ArrayPtr<const capnp::word>(reinterpret_cast<const capnp::word*>(payload.data()),
+                                        payload.size() / sizeof(capnp::word)),
+        malloc_msg2_);
+
+    auto h2 = seanerbus::time_series::History(malloc_msg2_.getRoot<History>());
+
+    REQUIRE(hist == h2);
+}
+
+TEST_CASE("History to_capnp/from_capnp (aggregate) works")
+{
+
+    seanerbus::time_series::Aggregate aggr(10.0, 20.0, 30.0, 40UL, 50.0, 60UL);
+    seanerbus::time_series::History hist({ 0, 1, 2 }, { aggr });
+
+    capnp::MallocMessageBuilder malloc_msg_;
+    auto bd = malloc_msg_.initRoot<History>();
+    hist.to_capnp(bd);
+    auto res = capnp::messageToFlatArray(malloc_msg_);
+    std::vector<std::byte> payload;
+    payload.resize(res.size() * sizeof(capnp::word));
+    memcpy(payload.data(), reinterpret_cast<const std::byte*>(res.begin()),
+           res.size() * sizeof(capnp::word));
+
+    capnp::MallocMessageBuilder malloc_msg2_;
+    capnp::initMessageBuilderFromFlatArrayCopy(
+        kj::ArrayPtr<const capnp::word>(reinterpret_cast<const capnp::word*>(payload.data()),
+                                        payload.size() / sizeof(capnp::word)),
+        malloc_msg2_);
+
+    auto h2 = seanerbus::time_series::History(malloc_msg2_.getRoot<History>());
+
+    REQUIRE(hist == h2);
+}
