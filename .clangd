@@ -1,0 +1,6 @@
+---
+If:
+  PathMatch: include/seanerbus/c/.*\.h
+CompileFlags:
+  Add: [-xc, -std=c11]
+...

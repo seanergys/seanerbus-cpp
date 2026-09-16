@@ -5,7 +5,12 @@ SPDX-License-Identifier: MIT
 -->
 # Examples of using the C++ client library
 
-This directory contains basic examples for using the C++ client library for SeanerBUS.
+This directory contains basic examples for using the SeanerBUS C and C++ client libraries.
+
+## c_address_example
+
+This C example verifies that an installed C API can create, inspect, and destroy an address when
+linked through pkg-config.
 
 ## subscribe_test
 

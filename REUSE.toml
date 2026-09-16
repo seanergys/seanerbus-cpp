@@ -11,6 +11,7 @@ path = [
 ".clang-format",
 "README.md",
 ".clang-tidy",
+".clangd",
 ".gitignore",
 "demobus_schemas/demobus.capnp",
 "HACKING.md"
