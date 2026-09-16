@@ -1,6 +1,26 @@
-# Examples of using the C++ client library
+# Examples of using the SeanerBUS client libraries
 
-This directory contains basic examples for using the C++ client library for SeanerBUS.
+This directory contains basic examples for using the SeanerBUS C and C++ client libraries.
+
+## c_address_example
+
+This C example creates an address, reads its two UUID parts, and releases it.
+
+```
+$ ./c_address_example
+address upper=1, lower=2
+```
+
+## c_subscribe_example
+
+This C example connects to DemoBUS, subscribes to the UUID supplied on the command line, and
+prints the type and byte size of each received generic message. It demonstrates C API connection
+and address ownership, callback error reporting, and the `poll`/`get_fd`/`handle` event loop.
+
+```
+$ ./c_subscribe_example 7bc3d210-a49f-4422-8fe8-26ca480d0e1f
+received payload type=1, size=...
+```
 
 ## subscribe_test
 
