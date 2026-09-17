@@ -299,16 +299,16 @@ private:
 };
 
 /**
- * For the metric associated with addr, query data from timepoints start to end.
+ * For the metric associated with entity, query data from timepoints start to end.
  *
- * @param addr The address of the metric we want to query.
+ * @param entity The entity of the metric we want to query.
  * @param start The timepoint from which the query starts
  * @param end  The timepoint at which the query stops
  * @param interval_max TODO: Describe, leave as 0 for now
  * @param on_timeline callback to call with the result of the timeline request.
  *
  */
-void get_timeline(client::Connection& conn, const msg::Address& addr, uint64_t start, uint64_t end,
+void get_timeline(client::Connection& conn, const msg::Entity& entity, uint64_t start, uint64_t end,
                   uint64_t interval_max,
                   std::function<void(client::Connection&, Expected<History, Error>)> on_timeline);
 
@@ -318,27 +318,27 @@ void get_timeline(client::Connection& conn, const msg::Address& addr, uint64_t s
  * The msg::Aggregate will contain certain statistical measures of the metric in the time-frame
  * [start,end] e.g. minimum, maximum, how many values fall into the time-frame etc.
  *
- * @param addr The address of the metric to query
+ * @param entity The entity of the metric to query
  * @param start startpoint of Aggregate
  * @param end endpoint of Aggregate
  * @param on_aggregate callback to call with the result of the aggregate request.
  *
  */
 void get_aggregate(
-    client::Connection& conn, const msg::Address& addr, uint64_t start, uint64_t end,
+    client::Connection& conn, const msg::Entity& entity, uint64_t start, uint64_t end,
     std::function<void(client::Connection& conn, Expected<Aggregate, Error>)> on_aggregate);
 
 /**
  * Publishes a single time value pair.
  *
  * @param conn The connection to use for publishing
- * @param addr The address to publish to
+ * @param entity The entity to publish to
  * @param time The timestamp of the Time-Value to publish
  * @param value The value of the Time-Value to publish.
  * @param on_publish Callback to be called when the TimeValue pair has been published or an error
  * has been encountered.
  */
 void publish_time_value(
-    client::Connection& conn, const msg::Address& addr, seanerbus::time::clock::time_point tp,
+    client::Connection& conn, const msg::Entity& entity, seanerbus::time::clock::time_point tp,
     double value, std::function<void(client::Connection& conn, Expected<void, Error>)> on_publish);
 } // namespace seanerbus::helpers

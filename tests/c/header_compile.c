@@ -14,14 +14,14 @@
 int main(void)
 {
     seanerbus_status_t status = SEANERBUS_STATUS_OK;
-    seanerbus_address_t* address = 0;
+    seanerbus_entity_t* entity = 0;
     seanerbus_connection_t* connection = 0;
     seanerbus_message_t* message = 0;
     seanerbus_name_entry_t* name_entry = 0;
     seanerbus_byte_view_t payload = { 0, 0 };
     seanerbus_string_view_t text = { 0, 0 };
     (void)status;
-    (void)address;
+    (void)entity;
     (void)connection;
     (void)message;
     (void)name_entry;

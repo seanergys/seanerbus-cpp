@@ -67,15 +67,15 @@ public:
             const std::function<void(client::Connection&, Expected<void, Error>)>& on_publish) = 0;
 
     /**
-     * Backend call for subscribing to some address.
+     * Backend call for subscribing to some entity.
      *
-     * @param address The address to subscribe to
+     * @param entity The entity to subscribe to
      * @param on_publish callback that is called when:
      *     1. Subscribing failed (with Expected(Error))
      *     2. A subscribed to message was received (with Expected(Message))
      */
     virtual void
-    subscribe(const msg::Address& address,
+    subscribe(const msg::Entity& entity,
               const std::function<void(client::Connection&, Expected<msg::Message, Error>)>&
                   on_publish) = 0;
 

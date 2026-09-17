@@ -32,21 +32,21 @@ public:
     /**
      * Different constructors for different message types
      */
-    static Message subscribe(const msg::Address& addr);
-    static Message publish(const msg::Address& addr, uint64_t payload_type,
+    static Message subscribe(const msg::Entity& entity);
+    static Message publish(const msg::Entity& entity, uint64_t payload_type,
                            const std::vector<std::byte>& payload);
-    static Message request(const msg::Address& addr, uint64_t payload_type,
+    static Message request(const msg::Entity& entity, uint64_t payload_type,
                            const std::vector<std::byte>& payload, uint64_t matching_id);
-    static Message response(const msg::Address& address, uint64_t payload_type,
+    static Message response(const msg::Entity& entity, uint64_t payload_type,
                             const std::vector<std::byte>& payload, uint64_t matching_id,
                             ConnectionId to);
-    static Message register_endpoint(const msg::Address& addr);
+    static Message register_endpoint(const msg::Entity& entity);
 
     static Message from_msg(::Message::Reader& rd);
 
     msg::Message to_msg() const
     {
-        return msg::Message{ address, payload_type, payload, matching_id };
+        return msg::Message{ entity, payload_type, payload, matching_id };
     }
 
     std::vector<std::byte> to_capnp_buf();
@@ -58,7 +58,7 @@ public:
     uint64_t matching_id = 0;
     ConnectionId to;
     ConnectionId from;
-    msg::Address address = msg::Address(msg::Uuid{ 0, 0 });
+    msg::Entity entity = msg::Entity(msg::Uuid{ 0, 0 });
     uint64_t payload_type = 0;
     std::vector<std::byte> payload;
 };

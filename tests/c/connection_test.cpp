@@ -13,7 +13,7 @@ TEST_CASE("C connection API validates arguments")
 {
     int fd = -1;
     bool is_shutdown = false;
-    seanerbus_address_t* address = nullptr;
+    seanerbus_entity_t* entity = nullptr;
     seanerbus_connection_t* connection = nullptr;
     seanerbus_error_t* error = nullptr;
     seanerbus_message_t* message = nullptr;
@@ -43,13 +43,13 @@ TEST_CASE("C connection API validates arguments")
     REQUIRE(seanerbus_connection_handle(nullptr, nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
     REQUIRE(seanerbus_connection_publish(nullptr, message, nullptr, nullptr, nullptr) ==
             SEANERBUS_STATUS_INVALID_ARGUMENT);
-    REQUIRE(seanerbus_connection_subscribe(nullptr, address, nullptr, nullptr, nullptr) ==
+    REQUIRE(seanerbus_connection_subscribe(nullptr, entity, nullptr, nullptr, nullptr) ==
             SEANERBUS_STATUS_INVALID_ARGUMENT);
     REQUIRE(seanerbus_connection_request(nullptr, message, nullptr, nullptr, nullptr) ==
             SEANERBUS_STATUS_INVALID_ARGUMENT);
     REQUIRE(seanerbus_connection_respond_to(nullptr, message, message, nullptr, nullptr, nullptr) ==
             SEANERBUS_STATUS_INVALID_ARGUMENT);
-    REQUIRE(seanerbus_connection_register_endpoint(nullptr, address, nullptr, nullptr, nullptr) ==
+    REQUIRE(seanerbus_connection_register_endpoint(nullptr, entity, nullptr, nullptr, nullptr) ==
             SEANERBUS_STATUS_INVALID_ARGUMENT);
 
     seanerbus_connection_destroy(nullptr);

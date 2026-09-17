@@ -23,10 +23,10 @@ void Connection::publish(const msg::Message& msg,
 }
 
 void Connection::subscribe(
-    const msg::Address& address,
+    const msg::Entity& entity,
     const std::function<void(Connection&, Expected<msg::Message, Error>)>& on_publish)
 {
-    pub_sub_conn_->subscribe(address, on_publish);
+    pub_sub_conn_->subscribe(entity, on_publish);
 }
 
 void Connection::handle()
@@ -93,10 +93,10 @@ void Connection::shutdown(Expected<void, Error> res)
 }
 
 void Connection::register_endpoint(
-    const msg::Address& addr,
+    const msg::Entity& entity,
     const std::function<void(Connection&, Expected<msg::Message, Error> msg)>& on_request)
 {
-    req_res_conn_->register_endpoint(addr, on_request);
+    req_res_conn_->register_endpoint(entity, on_request);
 }
 
 void Connection::respond_to(

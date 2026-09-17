@@ -73,32 +73,32 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    seanerbus_address_t* address = NULL;
+    seanerbus_entity_t* entity = NULL;
     seanerbus_connection_t* connection = NULL;
     seanerbus_error_t* error = NULL;
     struct subscription_context context = { 0 };
     int exit_code = 0;
 
-    seanerbus_status_t status = seanerbus_address_create_from_string(argv[1], &address, &error);
+    seanerbus_status_t status = seanerbus_entity_create_from_string(argv[1], &entity, &error);
     if (status != SEANERBUS_STATUS_OK)
     {
-        return report_error("creating address", status, error);
+        return report_error("creating entity", status, error);
     }
 
     status = seanerbus_connection_create("demobus://localhost:5398", "demobus://localhost:5398",
                                          &connection, &error);
     if (status != SEANERBUS_STATUS_OK)
     {
-        seanerbus_address_destroy(address);
+        seanerbus_entity_destroy(entity);
         return report_error("creating connection", status, error);
     }
 
-    status = seanerbus_connection_subscribe(connection, address, subscription_callback, &context,
-                                            &error);
+    status =
+        seanerbus_connection_subscribe(connection, entity, subscription_callback, &context, &error);
     if (status != SEANERBUS_STATUS_OK)
     {
         seanerbus_connection_destroy(connection);
-        seanerbus_address_destroy(address);
+        seanerbus_entity_destroy(entity);
         return report_error("subscribing", status, error);
     }
 
@@ -157,6 +157,6 @@ int main(int argc, char** argv)
 
     seanerbus_connection_shutdown(connection, NULL);
     seanerbus_connection_destroy(connection);
-    seanerbus_address_destroy(address);
+    seanerbus_entity_destroy(entity);
     return exit_code;
 }

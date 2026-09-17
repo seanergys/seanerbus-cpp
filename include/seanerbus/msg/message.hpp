@@ -130,53 +130,53 @@ private:
 };
 
 /**
- * A SeanerBUS address.
+ * A SeanerBUS entity.
  *
- * SeanerBUS addresses are currently all UUIDv4s:
+ * SeanerBUS entities are currently all UUIDv4s:
  */
-struct Address
+struct Entity
 {
     /**
-     * Creates a new, random address
+     * Creates a new, random entity
      */
-    Address() = default;
+    Entity() = default;
 
     /**
-     * Create an address from the given UUID
+     * Create an entity from the given UUID
      *
      * @param u The UUID
      */
-    explicit Address(Uuid u) : u_(u)
+    explicit Entity(Uuid u) : u_(u)
     {
     }
 
     /**
-     * Creates an address from the given string
+     * Creates an entity from the given string
      *
-     * @param addr_str The address string to convert
+     * @param entity_str The entity string to convert
      */
-    explicit Address(std::string& addr_str) : u_(addr_str)
+    explicit Entity(std::string& entity_str) : u_(entity_str)
     {
     }
 
     /**
-     * Creates an address from a pair of 64-bit integers (upper, lower)
+     * Creates an entity from a pair of 64-bit integers (upper, lower)
      */
-    explicit Address(uint64_t upper, uint64_t lower) : u_(Uuid(upper, lower))
+    explicit Entity(uint64_t upper, uint64_t lower) : u_(Uuid(upper, lower))
     {
     }
 
     /**
-     * Fills the Cap'n'Proto Address schema with this address.
+     * Fills the Cap'n'Proto Entity schema with this entity.
      */
-    void to_capnp(::Address::Builder& bd) const
+    void to_capnp(::Entity::Builder& bd) const
     {
         bd.setLower(u_.lower);
         bd.setUpper(u_.upper);
     }
 
     /**
-     * Formats the address as a string, e.g.: "9bd85cd0-ffc0-4af8-a857-939ec98a3048"
+     * Formats the entity as a string, e.g.: "9bd85cd0-ffc0-4af8-a857-939ec98a3048"
      */
     std::string as_string() const
     {
@@ -184,24 +184,24 @@ struct Address
     }
 
     /**
-     * Returns the address "00000000-0000-0000-0000-0000010ca105"
+     * Returns the entity "00000000-0000-0000-0000-0000010ca105"
      *
      * For bootstrapping reasons, the locator/naming service is the ONLY component that
-     * can have a pre-defined address.
+     * can have a pre-defined entity.
      */
-    static Address locator()
+    static Entity locator()
     {
-        return Address{ 0, 0x10ca105 };
+        return Entity{ 0, 0x10ca105 };
     }
 
     Uuid u_;
 
-    friend bool operator<(const Address& lhs, const Address& rhs)
+    friend bool operator<(const Entity& lhs, const Entity& rhs)
     {
         return lhs.u_ < rhs.u_;
     }
 
-    friend bool operator==(const Address& lhs, const Address& rhs)
+    friend bool operator==(const Entity& lhs, const Entity& rhs)
     {
         return lhs.u_ == rhs.u_;
     }
@@ -210,9 +210,9 @@ struct Address
 class Message
 {
 public:
-    Message(Address address, uint64_t payload_type, std::vector<std::byte> payload,
+    Message(Entity entity, uint64_t payload_type, std::vector<std::byte> payload,
             uint64_t matching_id = 0)
-    : payload_type_(payload_type), payload_(std::move(payload)), address_(address)
+    : payload_type_(payload_type), payload_(std::move(payload)), entity_(entity)
 
     {
         if (matching_id == 0)
@@ -235,11 +235,11 @@ public:
     ~Message() = default;
 
     /**
-     * Returns the address of the Message
+     * Returns the entity of the Message
      */
-    const Address& address() const
+    const Entity& entity() const
     {
-        return address_;
+        return entity_;
     }
 
     /**
@@ -349,7 +349,7 @@ private:
     uint64_t payload_type_;
     std::vector<std::byte> payload_;
     uint64_t matching_id_;
-    Address address_;
+    Entity entity_;
 };
 
 /**
@@ -384,9 +384,9 @@ public:
     /**
      * Encodes the content of the MessageBuilder as a SeanerBUS message
      *
-     * @param address The address of the resulting message.
+     * @param entity The entity of the resulting message.
      */
-    msg::Message to_message(msg::Address address)
+    msg::Message to_message(msg::Entity entity)
     {
         auto res = capnp::messageToFlatArray(malloc_msg_);
         std::vector<std::byte> payload;
@@ -394,7 +394,7 @@ public:
 
         memcpy(payload.data(), reinterpret_cast<const std::byte*>(res.begin()),
                res.size() * sizeof(capnp::word));
-        return { address, static_cast<uint64_t>(T::TYPE), payload };
+        return { entity, static_cast<uint64_t>(T::TYPE), payload };
     }
 
 private:

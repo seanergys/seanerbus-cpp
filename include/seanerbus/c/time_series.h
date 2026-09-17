@@ -89,13 +89,13 @@ extern "C"
                                                  const seanerbus_error_t* error, void* user_data);
 
     /**
-     * Asynchronously publishes one timestamp/value pair to a metric address.
+     * Asynchronously publishes one timestamp/value pair to a metric entity.
      *
      * A successful return means the operation was accepted for asynchronous processing, not that
      * delivery already succeeded. Final success or backend failure is reported through @p callback.
      *
      * @param connection Connection used to publish the time-series value. Must not be NULL.
-     * @param address Metric address to publish to. Must not be NULL.
+     * @param entity Metric entity to publish to. Must not be NULL.
      * @param timestamp_nanoseconds Timestamp in nanoseconds since the Unix epoch.
      * @param value Metric value to publish.
      * @param callback Completion callback invoked when publishing succeeds or fails. Must not be
@@ -109,7 +109,7 @@ extern "C"
      * failure.
      */
     SEANERBUS_C_API seanerbus_status_t seanerbus_publish_time_value(
-        seanerbus_connection_t* connection, const seanerbus_address_t* address,
+        seanerbus_connection_t* connection, const seanerbus_entity_t* entity,
         int64_t timestamp_nanoseconds, double value, seanerbus_completion_callback_t callback,
         void* user_data, seanerbus_error_t** out_error);
 
@@ -120,7 +120,7 @@ extern "C"
      * @p callback.
      *
      * @param connection Connection used for the query. Must not be NULL.
-     * @param address Metric address to query. Must not be NULL.
+     * @param entity Metric entity to query. Must not be NULL.
      * @param start Start of the query range in nanoseconds since the Unix epoch.
      * @param end End of the query range in nanoseconds since the Unix epoch.
      * @param callback Completion callback invoked when the query succeeds or fails. Must not be
@@ -134,7 +134,7 @@ extern "C"
      * failure.
      */
     SEANERBUS_C_API seanerbus_status_t
-    seanerbus_get_aggregate(seanerbus_connection_t* connection, const seanerbus_address_t* address,
+    seanerbus_get_aggregate(seanerbus_connection_t* connection, const seanerbus_entity_t* entity,
                             uint64_t start, uint64_t end, seanerbus_aggregate_callback_t callback,
                             void* user_data, seanerbus_error_t** out_error);
 
@@ -145,7 +145,7 @@ extern "C"
      * seanerbus_history_is_raw() to select the matching indexed accessor.
      *
      * @param connection Connection used for the query. Must not be NULL.
-     * @param address Metric address to query. Must not be NULL.
+     * @param entity Metric entity to query. Must not be NULL.
      * @param start Start of the query range in nanoseconds since the Unix epoch.
      * @param end End of the query range in nanoseconds since the Unix epoch.
      * @param interval_max Maximum interval supplied to the time-series service.
@@ -160,7 +160,7 @@ extern "C"
      * failure.
      */
     SEANERBUS_C_API seanerbus_status_t seanerbus_get_timeline(
-        seanerbus_connection_t* connection, const seanerbus_address_t* address, uint64_t start,
+        seanerbus_connection_t* connection, const seanerbus_entity_t* entity, uint64_t start,
         uint64_t end, uint64_t interval_max, seanerbus_history_callback_t callback, void* user_data,
         seanerbus_error_t** out_error);
 

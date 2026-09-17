@@ -52,12 +52,12 @@ TEST_CASE("C time-series API validates arguments")
             SEANERBUS_STATUS_INVALID_ARGUMENT);
 
     auto* fake_connection = reinterpret_cast<seanerbus_connection_t*>(1);
-    auto* fake_address = reinterpret_cast<seanerbus_address_t*>(1);
-    REQUIRE(seanerbus_publish_time_value(fake_connection, fake_address, 0, 0.0, nullptr, nullptr,
+    auto* fake_entity = reinterpret_cast<seanerbus_entity_t*>(1);
+    REQUIRE(seanerbus_publish_time_value(fake_connection, fake_entity, 0, 0.0, nullptr, nullptr,
                                          nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
-    REQUIRE(seanerbus_get_aggregate(fake_connection, fake_address, 0, 0, nullptr, nullptr,
+    REQUIRE(seanerbus_get_aggregate(fake_connection, fake_entity, 0, 0, nullptr, nullptr,
                                     nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
-    REQUIRE(seanerbus_get_timeline(fake_connection, fake_address, 0, 0, 0, nullptr, nullptr,
+    REQUIRE(seanerbus_get_timeline(fake_connection, fake_entity, 0, 0, 0, nullptr, nullptr,
                                    nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
 
     REQUIRE(seanerbus_history_clone(nullptr, nullptr, nullptr) ==

@@ -46,7 +46,7 @@ void res_handler(seanerbus::client::Connection& conn,
     bd.builder().setMsg(std::string("Thank you for your \"") + rd.reader().getMsg().cStr() +
                         std::string("\""));
 
-    conn.respond_to(msg, bd.to_message(msg.address()));
+    conn.respond_to(msg, bd.to_message(msg.entity()));
 }
 } // namespace
 
@@ -57,12 +57,12 @@ int main(int argc, char** argv)
         std::cerr << "./response_test UUID" << std::endl;
         return -1;
     }
-    auto addr = seanerbus::msg::Address{ seanerbus::msg::Uuid{ argv[1] } };
+    auto entity = seanerbus::msg::Entity{ seanerbus::msg::Uuid{ argv[1] } };
 
     // Connect to the server.
     seanerbus::client::Connection conn("demobus://localhost:5398", "demobus://localhost:5398");
 
-    conn.register_endpoint(addr, res_handler);
+    conn.register_endpoint(entity, res_handler);
 
     seanerbus::client::SimpleEventLoop sel(conn);
 

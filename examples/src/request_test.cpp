@@ -65,7 +65,7 @@ int main(int argc, char** argv)
         std::cerr << "./request_test UUID" << std::endl;
         return -1;
     }
-    auto addr = seanerbus::msg::Address{ seanerbus::msg::Uuid{ argv[1] } };
+    auto entity = seanerbus::msg::Entity{ seanerbus::msg::Uuid{ argv[1] } };
 
     // Connect to the server.
     seanerbus::client::Connection conn("demobus://localhost:5398", "demobus://localhost:5398");
@@ -74,7 +74,7 @@ int main(int argc, char** argv)
 
     bd.builder().setMsg("Hello World");
 
-    conn.request(bd.to_message(addr), req_handler);
+    conn.request(bd.to_message(entity), req_handler);
 
     seanerbus::client::SimpleEventLoop sel(conn);
 

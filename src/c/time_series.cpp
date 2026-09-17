@@ -129,12 +129,12 @@ void invoke_history_callback(
 } // namespace
 
 seanerbus_status_t seanerbus_publish_time_value(seanerbus_connection_t* connection,
-                                                const seanerbus_address_t* address,
+                                                const seanerbus_entity_t* entity,
                                                 int64_t timestamp_nanoseconds, double value,
                                                 seanerbus_completion_callback_t callback,
                                                 void* user_data, seanerbus_error_t** out_error)
 {
-    if (connection == nullptr || address == nullptr || callback == nullptr)
+    if (connection == nullptr || entity == nullptr || callback == nullptr)
     {
         return SEANERBUS_STATUS_INVALID_ARGUMENT;
     }
@@ -144,7 +144,7 @@ seanerbus_status_t seanerbus_publish_time_value(seanerbus_connection_t* connecti
             seanerbus::time::clock::duration{ timestamp_nanoseconds }
         };
         seanerbus::time_series::publish_time_value(
-            connection->inner, address->inner, time_point, value,
+            connection->inner, entity->inner, time_point, value,
             [connection, callback,
              user_data](seanerbus::client::Connection&,
                         const seanerbus::Expected<void, seanerbus::Error>& result) {
@@ -154,18 +154,18 @@ seanerbus_status_t seanerbus_publish_time_value(seanerbus_connection_t* connecti
 }
 
 seanerbus_status_t seanerbus_get_aggregate(seanerbus_connection_t* connection,
-                                           const seanerbus_address_t* address, uint64_t start,
+                                           const seanerbus_entity_t* entity, uint64_t start,
                                            uint64_t end, seanerbus_aggregate_callback_t callback,
                                            void* user_data, seanerbus_error_t** out_error)
 {
-    if (connection == nullptr || address == nullptr || callback == nullptr)
+    if (connection == nullptr || entity == nullptr || callback == nullptr)
     {
         return SEANERBUS_STATUS_INVALID_ARGUMENT;
     }
 
     return seanerbus::c::guard(out_error, [&] {
         seanerbus::time_series::get_aggregate(
-            connection->inner, address->inner, start, end,
+            connection->inner, entity->inner, start, end,
             [connection, callback, user_data](
                 seanerbus::client::Connection&,
                 const seanerbus::Expected<seanerbus::time_series::Aggregate, seanerbus::Error>&
@@ -176,19 +176,19 @@ seanerbus_status_t seanerbus_get_aggregate(seanerbus_connection_t* connection,
 }
 
 seanerbus_status_t seanerbus_get_timeline(seanerbus_connection_t* connection,
-                                          const seanerbus_address_t* address, uint64_t start,
+                                          const seanerbus_entity_t* entity, uint64_t start,
                                           uint64_t end, uint64_t interval_max,
                                           seanerbus_history_callback_t callback, void* user_data,
                                           seanerbus_error_t** out_error)
 {
-    if (connection == nullptr || address == nullptr || callback == nullptr)
+    if (connection == nullptr || entity == nullptr || callback == nullptr)
     {
         return SEANERBUS_STATUS_INVALID_ARGUMENT;
     }
 
     return seanerbus::c::guard(out_error, [&] {
         seanerbus::time_series::get_timeline(
-            connection->inner, address->inner, start, end, interval_max,
+            connection->inner, entity->inner, start, end, interval_max,
             [connection, callback, user_data](
                 seanerbus::client::Connection&,
                 seanerbus::Expected<seanerbus::time_series::History, seanerbus::Error> result) {

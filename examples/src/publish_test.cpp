@@ -16,7 +16,7 @@ namespace
 {
 double value = 0.0;
 
-seanerbus::msg::Address addr;
+seanerbus::msg::Entity entity;
 
 void on_publish(seanerbus::client::Connection& conn,
                 seanerbus::Expected<void, seanerbus::Error> err)
@@ -33,7 +33,7 @@ void on_publish(seanerbus::client::Connection& conn,
     auto tp = seanerbus::time::clock::now();
     std::cout << "Publishing time=" << tp.time_since_epoch().count() << ", value=" << value
               << std::endl;
-    seanerbus::time_series::publish_time_value(conn, addr, seanerbus::time::clock::now(), value,
+    seanerbus::time_series::publish_time_value(conn, entity, seanerbus::time::clock::now(), value,
                                                &on_publish);
 }
 } // namespace
@@ -48,7 +48,7 @@ int main(int argc, char** argv)
     // Connect to the server.
     seanerbus::client::Connection conn("demobus://localhost:5398", "demobus://localhost:5398");
 
-    addr = seanerbus::msg::Address{ seanerbus::msg::Uuid{ argv[1] } };
+    entity = seanerbus::msg::Entity{ seanerbus::msg::Uuid{ argv[1] } };
 
     on_publish(conn, seanerbus::Expected<void, seanerbus::Error>());
 

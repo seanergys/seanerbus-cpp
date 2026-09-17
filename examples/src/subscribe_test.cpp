@@ -50,8 +50,8 @@ int main(int argc, char** argv)
     // Connect to the server.
     seanerbus::client::Connection conn("demobus://localhost:5398", "demobus://localhost:5398");
 
-    // Subscribe to the Address given on the command line.
-    conn.subscribe(seanerbus::msg::Address{ seanerbus::msg::Uuid{ argv[1] } }, sub_handler);
+    // Subscribe to the Entity given on the command line.
+    conn.subscribe(seanerbus::msg::Entity{ seanerbus::msg::Uuid{ argv[1] } }, sub_handler);
 
     // Run the main loop, reading for messages.
     seanerbus::client::SimpleEventLoop sel(conn);
