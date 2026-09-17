@@ -4,6 +4,8 @@
 
 cmake_minimum_required(VERSION 3.11)
 project(seanerbus VERSION 0.0.1)
+include(CMakeDependentOption)
+include(FeatureSummary)
 
 find_package(PkgConfig)
 find_package(Python COMPONENTS Interpreter Development)
@@ -13,15 +15,9 @@ if(Python_FOUND)
   execute_process(
       COMMAND "${Python_EXECUTABLE}" -m nanobind --cmake_dir
       OUTPUT_STRIP_TRAILING_WHITESPACE OUTPUT_VARIABLE nanobind_ROOT)
-  find_package(nanobind CONFIG )
-  if(nanobind_FOUND)
-    set(BUILD_PYTHON_BINDINGS ON)
-  else()
-    set(BUILD_PYTHON_BINDINGS OFF)
-  endif()
-else()
-  set(BUILD_PYTHON_BINDINGS OFF)
 endif()
+
+find_package(nanobind CONFIG )
 
 set(FMT_INSTALL ON)
 add_subdirectory(lib/fmt)
@@ -33,6 +29,7 @@ add_library(seanerbus
     "src/client/simple_event_loop.cpp"
     "src/backend/pub_sub/demobus/connection.cpp"
     "src/backend/req_res/demobus/connection.cpp"
+ 
     "src/backend/demobus/message.cpp"
     "src/backend/demobus/error_payload.cpp"
     "src/backend/helper.cpp"
@@ -43,6 +40,17 @@ target_link_libraries(seanerbus  PkgConfig::capnp fmt::fmt-header-only)
 
 make_directory("${CMAKE_CURRENT_BINARY_DIR}/seanerbus/demobus")
 make_directory("${CMAKE_CURRENT_BINARY_DIR}/seanerbus/msg")
+
+option(REQUIRE_PYTHON "Require building Python Bindings")
+add_feature_info(REQUIRE_PYTHON REQUIRE_PYTHON "Require building Python bindings")
+cmake_dependent_option(USE_PYTHON "Build Python bindings" ON "${Python_FOUND} AND ${nanobind_FOUND}" OFF)
+add_feature_info(USE_PYTHON USE_PYTHON "Build Python bindings")
+
+if(${REQUIRE_PYTHON})
+    find_package(Python COMPONENTS Interpreter Development REQUIRED)
+    find_package(nanobind CONFIG REQUIRED)
+endif()
+
 
 add_custom_command(
     OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/seanerbus/demobus/demobus.capnp.c++"
@@ -140,7 +148,7 @@ install(
     FILES "${CMAKE_CURRENT_BINARY_DIR}/seanerbus.pc" "${CMAKE_CURRENT_BINARY_DIR}/seanerbus-c.pc"
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig")
 
-if(BUILD_PYTHON_BINDINGS)
+if(USE_PYTHON)
   nanobind_add_module(seanerbus_cpp_py_impl src/python/bindings.cpp)
   target_link_libraries(seanerbus_cpp_py_impl PUBLIC Seanerbus::seanerbus)
   install(TARGETS seanerbus_cpp_py_impl LIBRARY DESTINATION seanerbus_cpp_py)
@@ -201,3 +209,5 @@ if(PROJECT_IS_TOP_LEVEL)
     catch_discover_tests(c_resolve_integration_test)
   endif()
 endif()
+
+feature_summary(WHAT ALL)
