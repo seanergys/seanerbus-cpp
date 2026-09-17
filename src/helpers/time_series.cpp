@@ -65,33 +65,33 @@ void get_timeline_res(seanerbus::client::Connection& conn, Expected<msg::Message
 }
 } // namespace
 
-void get_timeline(client::Connection& conn, const msg::Address& addr, uint64_t start, uint64_t end,
+void get_timeline(client::Connection& conn, const msg::Entity& entity, uint64_t start, uint64_t end,
                   uint64_t interval_max,
                   std::function<void(client::Connection&, Expected<History, Error>)>
                       on_timeline) // NOLINT(performance-unnecessary-value-param)
 {
-    // First step: resolve address of database daemon
+    // First step: resolve entity of database daemon
     resolve::resolve(
         conn, { { "service", "time_series_db" } },
-        [addr, start, end, interval_max,
-         on_timeline](client::Connection& conn, Expected<std::vector<msg::Address>, Error> res) {
+        [entity, start, end, interval_max,
+         on_timeline](client::Connection& conn, Expected<std::vector<msg::Entity>, Error> res) {
             if (!res.ok())
             {
                 on_timeline(conn, Unexpected(res.unwrap_error()));
                 return;
             }
 
-            auto addrs = res.unwrap_ok();
-            if (addrs.size() != 1)
+            auto entitys = res.unwrap_ok();
+            if (entitys.size() != 1)
             {
                 on_timeline(
                     conn,
                     Unexpected(Error(
-                        "Could not resolve address of time-series DB service, is it running?")));
+                        "Could not resolve entity of time-series DB service, is it running?")));
                 return;
             }
 
-            auto db_addr = addrs[0];
+            auto db_entity = entitys[0];
 
             msg::MessageBuilder<HistoryReqV1> msg_builder;
             msg_builder.builder().setHistoryType(::HistoryType::FLEX_TIMELINE);
@@ -99,10 +99,10 @@ void get_timeline(client::Connection& conn, const msg::Address& addr, uint64_t s
             msg_builder.builder().setEndTime(end);
             msg_builder.builder().setIntervalMax(interval_max);
 
-            auto addr_builder = msg_builder.builder().initAddress();
-            addr.to_capnp(addr_builder);
+            auto entity_builder = msg_builder.builder().initEntity();
+            entity.to_capnp(entity_builder);
 
-            conn.request(msg_builder.to_message(db_addr),
+            conn.request(msg_builder.to_message(db_entity),
                          [on_timeline](seanerbus::client::Connection& conn,
                                        Expected<msg::Message, Error> msg) {
                              get_timeline_res(conn, std::move(msg), on_timeline);
@@ -169,29 +169,29 @@ void get_aggregate_res(
 } // namespace
 
 void get_aggregate(
-    client::Connection& conn, const msg::Address& addr, uint64_t start, uint64_t end,
+    client::Connection& conn, const msg::Entity& entity, uint64_t start, uint64_t end,
     std::function<void(client::Connection& conn, Expected<Aggregate, Error>)> on_aggregate)
 {
     resolve::resolve(
         conn, { { "service", "time_series_db" } },
-        [addr, start, end, on_aggregate](client::Connection& conn,
-                                         Expected<std::vector<msg::Address>, Error> res) {
+        [entity, start, end, on_aggregate](client::Connection& conn,
+                                           Expected<std::vector<msg::Entity>, Error> res) {
             if (!res.ok())
             {
                 on_aggregate(conn, Unexpected(res.unwrap_error()));
                 return;
             }
-            auto addrs = res.unwrap_ok();
-            if (addrs.size() != 1)
+            auto entitys = res.unwrap_ok();
+            if (entitys.size() != 1)
             {
                 on_aggregate(
                     conn,
                     Unexpected(Error(
-                        "Could not resolve address of time-series DB service, is it running?")));
+                        "Could not resolve entity of time-series DB service, is it running?")));
                 return;
             }
 
-            auto db_addr = addrs[0];
+            auto db_entity = entitys[0];
 
             msg::MessageBuilder<HistoryReqV1> msg_builder;
 
@@ -200,16 +200,16 @@ void get_aggregate(
             msg_builder.builder().setEndTime(end);
             msg_builder.builder().setIntervalMax(0);
 
-            auto addr_bd = msg_builder.builder().initAddress();
-            addr.to_capnp(addr_bd);
+            auto entity_bd = msg_builder.builder().initEntity();
+            entity.to_capnp(entity_bd);
 
-            conn.request(msg_builder.to_message(db_addr), [on_aggregate](auto& conn, auto msg) {
+            conn.request(msg_builder.to_message(db_entity), [on_aggregate](auto& conn, auto msg) {
                 get_aggregate_res(conn, std::move(msg), on_aggregate);
             });
         });
 }
 
-void publish_time_value(client::Connection& conn, const msg::Address& addr,
+void publish_time_value(client::Connection& conn, const msg::Entity& entity,
                         seanerbus::time::clock::time_point tp, double value,
                         std::function<void(client::Connection&, Expected<void, Error>)>
                             on_publish) // NOLINT(performance-unnecessary-value-param)
@@ -219,6 +219,6 @@ void publish_time_value(client::Connection& conn, const msg::Address& addr,
     msg_builder.builder().setTime(tp.time_since_epoch().count());
     msg_builder.builder().setValue(value);
 
-    conn.publish(msg_builder.to_message(addr), on_publish);
+    conn.publish(msg_builder.to_message(entity), on_publish);
 }
 } // namespace seanerbus::time_series

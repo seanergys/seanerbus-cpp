@@ -60,7 +60,7 @@ public:
      * ****************************/
 
     /**
-     * Publish a single payload to the given address.
+     * Publish a single payload to the given entity.
      *
      * @param msg Message to publish
      * @param on_publish callback that is called when
@@ -72,18 +72,18 @@ public:
                      default_completion_action);
 
     /**
-     * Subscribe to messages published on the given address.
-     * When the Connection receives a publish message for this address, it will call on_publish.
+     * Subscribe to messages published on the given entity.
+     * When the Connection receives a publish message for this entity, it will call on_publish.
      *
-     * The client  will start receiving message from the subscribed addresses immediately.
+     * The client  will start receiving message from the subscribed entities immediately.
      *
-     * @param address Address to subscribe to
+     * @param entity Entity to subscribe to
      * @param on_publish callback that is called when:
      *      1. subscribing failed (with Expected(Error))
-     *      2. A subscribed message for address was received (with Expected(Error))
+     *      2. A subscribed message for entity was received (with Expected(Error))
      */
     void
-    subscribe(const msg::Address& address,
+    subscribe(const msg::Entity& entity,
               const std::function<void(Connection&, Expected<msg::Message, Error>)>& on_publish);
 
     /*******************************
@@ -91,7 +91,7 @@ public:
      * ****************************/
 
     /**
-     * Send a request to address with the given payload.
+     * Send a request to entity with the given payload.
      *
      * @param msg The request to send
      * @param on_finish callback that is called when:
@@ -119,15 +119,15 @@ public:
                         default_completion_action);
 
     /**
-     * Registers a req/res service at address addr.
+     * Registers a req/res service at entity entity.
      *
-     * @param address The address to register the request service to.
+     * @param entity The entity to register the request service to.
      * @param on_request callback that is called when:
      *     1. Setting up the endpoint failed (with Expected(Error))
      *     2. An incoming request was receied (with Expected(Message)
      */
     void register_endpoint(
-        const msg::Address& address,
+        const msg::Entity& entity,
         const std::function<void(Connection&, Expected<msg::Message, Error> msg)>& on_request);
 
     /******************************************

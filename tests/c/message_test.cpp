@@ -25,8 +25,8 @@ TEST_CASE("C message API creates, copies, and inspects messages")
     std::uint64_t lower = 0;
     size_t string_size = 0;
     bool is_user_defined = false;
-    seanerbus_address_t* address = nullptr;
-    seanerbus_address_t* message_address = nullptr;
+    seanerbus_entity_t* entity = nullptr;
+    seanerbus_entity_t* message_entity = nullptr;
     seanerbus_message_t* message = nullptr;
     seanerbus_message_t* clone = nullptr;
     seanerbus_message_t* empty_message = nullptr;
@@ -36,19 +36,19 @@ TEST_CASE("C message API creates, copies, and inspects messages")
         seanerbus_byte_view_from_data(payload_data, sizeof(payload_data));
     seanerbus_byte_view_t payload_view = seanerbus_byte_view_from_data(nullptr, 0);
 
-    REQUIRE(seanerbus_address_create_from_u64(10, 20, &address, nullptr) == SEANERBUS_STATUS_OK);
+    REQUIRE(seanerbus_entity_create_from_u64(10, 20, &entity, nullptr) == SEANERBUS_STATUS_OK);
 
     REQUIRE(seanerbus_message_create(nullptr, SEANERBUS_PAYLOAD_TIME_VALUE_V1, payload, 42,
                                      &message, nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
-    REQUIRE(seanerbus_message_create(address, SEANERBUS_PAYLOAD_TIME_VALUE_V1, payload, 42, nullptr,
+    REQUIRE(seanerbus_message_create(entity, SEANERBUS_PAYLOAD_TIME_VALUE_V1, payload, 42, nullptr,
                                      nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
     payload = seanerbus_byte_view_from_data(nullptr, sizeof(payload_data));
-    REQUIRE(seanerbus_message_create(address, SEANERBUS_PAYLOAD_TIME_VALUE_V1, payload, 42,
-                                     &message, nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
+    REQUIRE(seanerbus_message_create(entity, SEANERBUS_PAYLOAD_TIME_VALUE_V1, payload, 42, &message,
+                                     nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
     payload = seanerbus_byte_view_from_data(payload_data, sizeof(payload_data));
 
-    REQUIRE(seanerbus_message_create(address, SEANERBUS_PAYLOAD_TIME_VALUE_V1, payload, 42,
-                                     &message, nullptr) == SEANERBUS_STATUS_OK);
+    REQUIRE(seanerbus_message_create(entity, SEANERBUS_PAYLOAD_TIME_VALUE_V1, payload, 42, &message,
+                                     nullptr) == SEANERBUS_STATUS_OK);
     REQUIRE(message != nullptr);
 
     REQUIRE(seanerbus_message_get_matching_id(nullptr, &matching_id, nullptr) ==
@@ -59,13 +59,12 @@ TEST_CASE("C message API creates, copies, and inspects messages")
             SEANERBUS_STATUS_OK);
     REQUIRE(matching_id == 42);
 
-    REQUIRE(seanerbus_message_get_address(nullptr, &message_address, nullptr) ==
+    REQUIRE(seanerbus_message_get_entity(nullptr, &message_entity, nullptr) ==
             SEANERBUS_STATUS_INVALID_ARGUMENT);
-    REQUIRE(seanerbus_message_get_address(message, nullptr, nullptr) ==
+    REQUIRE(seanerbus_message_get_entity(message, nullptr, nullptr) ==
             SEANERBUS_STATUS_INVALID_ARGUMENT);
-    REQUIRE(seanerbus_message_get_address(message, &message_address, nullptr) ==
-            SEANERBUS_STATUS_OK);
-    REQUIRE(seanerbus_address_get_parts(message_address, &upper, &lower, nullptr) ==
+    REQUIRE(seanerbus_message_get_entity(message, &message_entity, nullptr) == SEANERBUS_STATUS_OK);
+    REQUIRE(seanerbus_entity_get_parts(message_entity, &upper, &lower, nullptr) ==
             SEANERBUS_STATUS_OK);
     REQUIRE(upper == 10);
     REQUIRE(lower == 20);
@@ -123,13 +122,13 @@ TEST_CASE("C message API creates, copies, and inspects messages")
     REQUIRE(std::memcmp(payload_view.data, "\x01\x02\x03", payload_view.size) == 0);
 
     payload = seanerbus_byte_view_from_data(nullptr, 0);
-    REQUIRE(seanerbus_message_create(address, SEANERBUS_PAYLOAD_FLUX_LIFECYCLE_HEARTBEAT_V1,
-                                     payload, 0, &empty_message, nullptr) == SEANERBUS_STATUS_OK);
+    REQUIRE(seanerbus_message_create(entity, SEANERBUS_PAYLOAD_FLUX_LIFECYCLE_HEARTBEAT_V1, payload,
+                                     0, &empty_message, nullptr) == SEANERBUS_STATUS_OK);
     REQUIRE(seanerbus_message_get_payload(empty_message, &payload_view, nullptr) ==
             SEANERBUS_STATUS_OK);
     REQUIRE(payload_view.size == 0);
 
-    REQUIRE(seanerbus_message_create(address, UINT64_C(1) << 63, payload, 1, &user_message,
+    REQUIRE(seanerbus_message_create(entity, UINT64_C(1) << 63, payload, 1, &user_message,
                                      nullptr) == SEANERBUS_STATUS_OK);
     REQUIRE(seanerbus_message_is_user_defined_payload(user_message, &is_user_defined, nullptr) ==
             SEANERBUS_STATUS_OK);
@@ -139,7 +138,7 @@ TEST_CASE("C message API creates, copies, and inspects messages")
                                                          nullptr) == SEANERBUS_STATUS_OK);
     REQUIRE(std::strcmp(user_type_buffer, "user-defined payload (9223372036854775808)") == 0);
 
-    REQUIRE(seanerbus_message_create(address, 1234, payload, 1, &unknown_message, nullptr) ==
+    REQUIRE(seanerbus_message_create(entity, 1234, payload, 1, &unknown_message, nullptr) ==
             SEANERBUS_STATUS_OK);
     REQUIRE(seanerbus_message_get_payload_type_as_string(unknown_message, unknown_type_buffer,
                                                          sizeof(unknown_type_buffer), &string_size,
@@ -152,8 +151,8 @@ TEST_CASE("C message API creates, copies, and inspects messages")
     seanerbus_message_destroy(empty_message);
     seanerbus_message_destroy(clone);
     seanerbus_message_destroy(message);
-    seanerbus_address_destroy(message_address);
-    seanerbus_address_destroy(address);
+    seanerbus_entity_destroy(message_entity);
+    seanerbus_entity_destroy(entity);
 }
 
 // NOLINTEND(bugprone-chained-comparison)

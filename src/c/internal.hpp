@@ -25,13 +25,13 @@
  * Only src/c/\*.cpp translation units may see the definitions; C consumers only ever see incomplete
  * pointers.
  */
-struct seanerbus_address
+struct seanerbus_entity
 {
-    seanerbus::msg::Address inner;
+    seanerbus::msg::Entity inner;
 };
 
 /**
- * @see seanerbus_address
+ * @see seanerbus_entity
  */
 struct seanerbus_message
 {
@@ -39,7 +39,7 @@ struct seanerbus_message
 };
 
 /**
- * @see seanerbus_address
+ * @see seanerbus_entity
  */
 struct seanerbus_error
 {
@@ -47,7 +47,7 @@ struct seanerbus_error
 };
 
 /**
- * @see seanerbus_address
+ * @see seanerbus_entity
  */
 struct seanerbus_connection
 {

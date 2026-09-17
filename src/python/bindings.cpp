@@ -17,8 +17,8 @@ namespace
 class PythonMessage : public seanerbus::msg::Message
 {
 public:
-    PythonMessage(seanerbus::msg::Address addr, uint64_t payload_type, nb::bytes payload)
-    : seanerbus::msg::Message(addr, payload_type, bytes_to_vec(payload))
+    PythonMessage(seanerbus::msg::Entity entity, uint64_t payload_type, nb::bytes payload)
+    : seanerbus::msg::Message(entity, payload_type, bytes_to_vec(payload))
     {
     }
 
@@ -36,11 +36,11 @@ public:
 };
 
 void subscribe_wrapper(
-    seanerbus::client::Connection* conn, seanerbus::msg::Address addr,
+    seanerbus::client::Connection* conn, seanerbus::msg::Entity entity,
     const std::function<void(seanerbus::client::Connection*,
                              seanerbus::Expected<PythonMessage, seanerbus::Error>)>& cb)
 {
-    conn->subscribe(addr, [cb](auto& conn, auto res) {
+    conn->subscribe(entity, [cb](auto& conn, auto res) {
         if (res.ok())
         {
             cb(&conn, PythonMessage(res.unwrap_ok()));
@@ -53,11 +53,11 @@ void subscribe_wrapper(
 }
 
 void register_endpoint_wrapper(
-    seanerbus::client::Connection* conn, seanerbus::msg::Address addr,
+    seanerbus::client::Connection* conn, seanerbus::msg::Entity entity,
     const std::function<void(seanerbus::client::Connection*,
                              seanerbus::Expected<PythonMessage, seanerbus::Error>)>& cb)
 {
-    conn->register_endpoint(addr, [cb](auto& conn, auto res) {
+    conn->register_endpoint(entity, [cb](auto& conn, auto res) {
         if (res.ok())
         {
             cb(&conn, PythonMessage(res.unwrap_ok()));
@@ -124,8 +124,8 @@ NB_MODULE(seanerbus_cpp_py_impl, m)
         .def("handle", &seanerbus::client::Connection::handle);
 
     nb::class_<PythonMessage>(m, "Message")
-        .def(nb::init<seanerbus::msg::Address, uint64_t, nb::bytes>())
-        .def("address", &PythonMessage::address)
+        .def(nb::init<seanerbus::msg::Entity, uint64_t, nb::bytes>())
+        .def("entity", &PythonMessage::entity)
         .def("payload_type_as_int", &PythonMessage::payload_type_as_int)
         .def("payload", [](PythonMessage* msg) {
             auto res = msg->payload();
@@ -146,6 +146,6 @@ NB_MODULE(seanerbus_cpp_py_impl, m)
 
     nb::class_<seanerbus::Error>(m, "Error").def("what", &seanerbus::Error::what);
 
-    nb::class_<seanerbus::msg::Address>(m, "Address").def(nb::init<std::string&>());
+    nb::class_<seanerbus::msg::Entity>(m, "Entity").def(nb::init<std::string&>());
 }
 // NOLINTEND(performance-unnecessary-value-param)

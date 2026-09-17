@@ -58,10 +58,10 @@ extern "C"
     /**
      * Creates a new owned message.
      *
-     * The address and payload are copied into the message. If matching_id is 0, SeanerBUS generates
+     * The entity and payload are copied into the message. If matching_id is 0, SeanerBUS generates
      * a new matching ID. The created message must be released with seanerbus_message_destroy().
      *
-     * @param address Address copied into the message. Must not be NULL.
+     * @param entity Entity copied into the message. Must not be NULL.
      * @param payload_type Numeric payload type identifier.
      * @param payload Payload bytes copied into the message.
      * @param matching_id Matching ID to use, or 0 to generate one.
@@ -72,7 +72,7 @@ extern "C"
      * @return SEANERBUS_STATUS_OK on success, or an error status on failure.
      */
     SEANERBUS_C_API seanerbus_status_t seanerbus_message_create(
-        const seanerbus_address_t* address, uint64_t payload_type, seanerbus_byte_view_t payload,
+        const seanerbus_entity_t* entity, uint64_t payload_type, seanerbus_byte_view_t payload,
         uint64_t matching_id, seanerbus_message_t** out_message, seanerbus_error_t** out_error);
 
     /**
@@ -101,21 +101,21 @@ extern "C"
                                                                seanerbus_error_t** out_error);
 
     /**
-     * Copies the message address into a new owned address handle.
+     * Copies the message entity into a new owned entity handle.
      *
-     * The returned address is owned by the caller and must be destroyed with
-     * seanerbus_address_destroy() when no longer needed.
+     * The returned entity is owned by the caller and must be destroyed with
+     * seanerbus_entity_destroy() when no longer needed.
      *
      * @param message Message to inspect. Must not be NULL.
-     * @param out_address Receives the new owned address. Must not be NULL.
+     * @param out_entity Receives the new owned entity. Must not be NULL.
      * @param out_error Receives a newly allocated error handle on failure. Owned by the
      * caller and must be released with seanerbus_error_destroy(). Left unmodified on
      * success. May be NULL if error details are not needed.
      * @return SEANERBUS_STATUS_OK on success, or an error status on failure.
      */
     SEANERBUS_C_API seanerbus_status_t
-    seanerbus_message_get_address(const seanerbus_message_t* message,
-                                  seanerbus_address_t** out_address, seanerbus_error_t** out_error);
+    seanerbus_message_get_entity(const seanerbus_message_t* message,
+                                 seanerbus_entity_t** out_entity, seanerbus_error_t** out_error);
 
     /**
      * Returns the message matching ID.

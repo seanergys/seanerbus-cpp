@@ -71,7 +71,7 @@ TEST_CASE("publish_time_value works")
 
     MultiPartyHelper hl(
         { [](auto& conn) {
-             conn.subscribe(seanerbus::msg::Address(100, 10), [](auto& conn, auto err) {
+             conn.subscribe(seanerbus::msg::Entity(100, 10), [](auto& conn, auto err) {
                  REQUIRE(err.ok());
 
                  auto msg = err.unwrap_ok();
@@ -87,7 +87,7 @@ TEST_CASE("publish_time_value works")
              });
          },
           [](auto& conn) {
-              seanerbus::time_series::publish_time_value(conn, seanerbus::msg::Address(100, 10),
+              seanerbus::time_series::publish_time_value(conn, seanerbus::msg::Entity(100, 10),
                                                          seanerbus::time::clock::from_time_t(100),
                                                          2, [](auto& conn, auto err) {
                                                              err.unwrap_ok();
@@ -102,7 +102,7 @@ TEST_CASE("req/res works")
 {
     MultiPartyHelper hl(
         { [](auto& conn) {
-             conn.register_endpoint(seanerbus::msg::Address(100, 100), [](auto& conn, auto res) {
+             conn.register_endpoint(seanerbus::msg::Entity(100, 100), [](auto& conn, auto res) {
                  REQUIRE(res.ok());
 
                  auto msg = res.unwrap_ok();
@@ -119,7 +119,7 @@ TEST_CASE("req/res works")
 
                  REQUIRE(std::string(rd.reader().getMsg().cStr()) == "Hello World");
 
-                 conn.respond_to(msg, bd.to_message(msg.address()),
+                 conn.respond_to(msg, bd.to_message(msg.entity()),
                                  [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
              });
          },
@@ -129,7 +129,7 @@ TEST_CASE("req/res works")
               bd.builder().setMsg("Hello World");
 
               conn.request(
-                  bd.to_message(seanerbus::msg::Address(100, 100)), [](auto& conn, auto res) {
+                  bd.to_message(seanerbus::msg::Entity(100, 100)), [](auto& conn, auto res) {
                       REQUIRE(res.ok());
                       auto msg = std::move(res.unwrap_ok());
 
@@ -155,7 +155,7 @@ TEST_CASE("req without res fails")
 
     seanerbus::client::Connection conn("demobus://localhost:5398", "demobus://localhost:5398");
 
-    conn.request(bd.to_message(seanerbus::msg::Address()), [](auto& conn, auto res) {
+    conn.request(bd.to_message(seanerbus::msg::Entity()), [](auto& conn, auto res) {
         REQUIRE(!res.ok());
         conn.shutdown(seanerbus::Unexpected(res.unwrap_error()));
     });
@@ -169,7 +169,7 @@ TEST_CASE("resolve works")
 {
     MultiPartyHelper hl(
         { [](auto& conn) {
-             conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
+             conn.register_endpoint(seanerbus::msg::Entity::locator(), [](auto& conn, auto res) {
                  REQUIRE(res.ok());
 
                  auto msg = res.unwrap_ok();
@@ -178,17 +178,17 @@ TEST_CASE("resolve works")
 
                  auto rd = seanerbus::msg::MessageReader<ResolveReqV1>::from_msg(msg).unwrap_ok();
 
-                 REQUIRE(std::string(rd.reader().getAttributes()[0].getKey().cStr()) == "foo");
-                 REQUIRE(std::string(rd.reader().getAttributes()[0].getValue().cStr()) == "bar");
+                 REQUIRE(std::string(rd.reader().getName()[0].getKey().cStr()) == "foo");
+                 REQUIRE(std::string(rd.reader().getName()[0].getValue().cStr()) == "bar");
 
                  auto bd = seanerbus::msg::MessageBuilder<ResolveResV1>();
 
-                 seanerbus::msg::Address addr(0xf00, 0xba5);
-                 bd.builder().initMatchingInterfaces(1);
-                 bd.builder().getMatchingInterfaces()[0].setUpper(addr.u_.upper);
-                 bd.builder().getMatchingInterfaces()[0].setLower(addr.u_.lower);
+                 seanerbus::msg::Entity entity(0xf00, 0xba5);
+                 bd.builder().initEntities(1);
+                 bd.builder().getEntities()[0].setUpper(entity.u_.upper);
+                 bd.builder().getEntities()[0].setLower(entity.u_.lower);
 
-                 conn.respond_to(msg, bd.to_message(msg.address()),
+                 conn.respond_to(msg, bd.to_message(msg.entity()),
                                  [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
              });
          },
@@ -196,9 +196,9 @@ TEST_CASE("resolve works")
               std::map<std::string, std::string> name = { { "foo", "bar" } };
               seanerbus::resolve::resolve(conn, name, [](auto& conn, auto res) {
                   REQUIRE(res.ok());
-                  auto addrs = res.unwrap_ok();
-                  REQUIRE(addrs.size() == 1);
-                  REQUIRE(addrs[0] == seanerbus::msg::Address(0xf00, 0xba5));
+                  auto entitys = res.unwrap_ok();
+                  REQUIRE(entitys.size() == 1);
+                  REQUIRE(entitys[0] == seanerbus::msg::Entity(0xf00, 0xba5));
                   conn.shutdown();
               });
           } });
@@ -210,7 +210,7 @@ TEST_CASE("reverse resolve works")
 {
     MultiPartyHelper hl(
         { [](auto& conn) {
-             conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
+             conn.register_endpoint(seanerbus::msg::Entity::locator(), [](auto& conn, auto res) {
                  REQUIRE(res.ok());
 
                  auto msg = res.unwrap_ok();
@@ -220,28 +220,28 @@ TEST_CASE("reverse resolve works")
                  auto rd =
                      seanerbus::msg::MessageReader<ReverseResolveReqV1>::from_msg(msg).unwrap_ok();
 
-                 auto addr = seanerbus::msg::Address(0xf00, 0xba5);
+                 auto entity = seanerbus::msg::Entity(0xf00, 0xba5);
 
-                 REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
-                 REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
+                 REQUIRE(rd.reader().getEntity().getUpper() == entity.u_.upper);
+                 REQUIRE(rd.reader().getEntity().getLower() == entity.u_.lower);
                  auto bd = seanerbus::msg::MessageBuilder<ReverseResolveResV1>();
 
                  bd.builder().initName(1);
                  bd.builder().getName()[0].setKey("foo");
                  bd.builder().getName()[0].setValue("bar");
 
-                 conn.respond_to(msg, bd.to_message(msg.address()),
+                 conn.respond_to(msg, bd.to_message(msg.entity()),
                                  [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
              });
          },
           [](auto& conn) {
               seanerbus::resolve::reverse_resolve(
-                  conn, seanerbus::msg::Address(0xf00, 0xba5), [](auto& conn, auto res) {
+                  conn, seanerbus::msg::Entity(0xf00, 0xba5), [](auto& conn, auto res) {
                       REQUIRE(res.ok());
-                      auto addrs = res.unwrap_ok();
-                      REQUIRE(addrs.size() == 1);
+                      auto entitys = res.unwrap_ok();
+                      REQUIRE(entitys.size() == 1);
                       std::map<std::string, std::string> name = { { "foo", "bar" } };
-                      REQUIRE(addrs == name);
+                      REQUIRE(entitys == name);
                       conn.shutdown();
                   });
           } });
@@ -253,7 +253,7 @@ TEST_CASE("register resolve works")
 {
     MultiPartyHelper hl(
         { [](auto& conn) {
-             conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
+             conn.register_endpoint(seanerbus::msg::Entity::locator(), [](auto& conn, auto res) {
                  REQUIRE(res.ok());
 
                  auto msg = res.unwrap_ok();
@@ -263,22 +263,22 @@ TEST_CASE("register resolve works")
                  auto rd =
                      seanerbus::msg::MessageReader<RegisterResolveReqV1>::from_msg(msg).unwrap_ok();
 
-                 auto addr = seanerbus::msg::Address(0xf00, 0xba5);
+                 auto entity = seanerbus::msg::Entity(0xf00, 0xba5);
 
-                 REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
-                 REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
+                 REQUIRE(rd.reader().getEntity().getUpper() == entity.u_.upper);
+                 REQUIRE(rd.reader().getEntity().getLower() == entity.u_.lower);
                  REQUIRE(std::string(rd.reader().getName()[0].getKey().cStr()) == "foo");
                  REQUIRE(std::string(rd.reader().getName()[0].getValue().cStr()) == "bar");
                  auto bd = seanerbus::msg::MessageBuilder<ErrorResV1>();
 
                  bd.builder().setErrorCode(0);
-                 conn.respond_to(msg, bd.to_message(msg.address()),
+                 conn.respond_to(msg, bd.to_message(msg.entity()),
                                  [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
              });
          },
           [](auto& conn) {
               seanerbus::resolve::register_resolve(conn, { { "foo", "bar" } },
-                                                   seanerbus::msg::Address(0xf00, 0xba5),
+                                                   seanerbus::msg::Entity(0xf00, 0xba5),
                                                    [](auto& conn, auto res) {
                                                        REQUIRE(res.ok());
                                                        conn.shutdown();
@@ -292,7 +292,7 @@ TEST_CASE("register resolve works when errors")
 {
     MultiPartyHelper hl(
         { [](auto& conn) {
-             conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
+             conn.register_endpoint(seanerbus::msg::Entity::locator(), [](auto& conn, auto res) {
                  REQUIRE(res.ok());
 
                  auto msg = res.unwrap_ok();
@@ -302,23 +302,23 @@ TEST_CASE("register resolve works when errors")
                  auto rd =
                      seanerbus::msg::MessageReader<RegisterResolveReqV1>::from_msg(msg).unwrap_ok();
 
-                 auto addr = seanerbus::msg::Address(0xf00, 0xba5);
+                 auto entity = seanerbus::msg::Entity(0xf00, 0xba5);
 
-                 REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
-                 REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
+                 REQUIRE(rd.reader().getEntity().getUpper() == entity.u_.upper);
+                 REQUIRE(rd.reader().getEntity().getLower() == entity.u_.lower);
                  REQUIRE(std::string(rd.reader().getName()[0].getKey().cStr()) == "foo");
                  REQUIRE(std::string(rd.reader().getName()[0].getValue().cStr()) == "bar");
                  auto bd = seanerbus::msg::MessageBuilder<ErrorResV1>();
 
                  bd.builder().setErrorCode(1);
                  bd.builder().setWhat("Test failure!");
-                 conn.respond_to(msg, bd.to_message(msg.address()),
+                 conn.respond_to(msg, bd.to_message(msg.entity()),
                                  [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
              });
          },
           [](auto& conn) {
               seanerbus::resolve::register_resolve(
-                  conn, { { "foo", "bar" } }, seanerbus::msg::Address(0xf00, 0xba5),
+                  conn, { { "foo", "bar" } }, seanerbus::msg::Entity(0xf00, 0xba5),
                   [](auto& conn, auto res) {
                       REQUIRE(!res.ok());
 
@@ -334,7 +334,7 @@ TEST_CASE("get_aggregate() works")
 {
     MultiPartyHelper hl(
         { [](auto& conn) {
-             conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
+             conn.register_endpoint(seanerbus::msg::Entity::locator(), [](auto& conn, auto res) {
                  REQUIRE(res.ok());
 
                  auto msg = res.unwrap_ok();
@@ -343,23 +343,23 @@ TEST_CASE("get_aggregate() works")
 
                  auto rd = seanerbus::msg::MessageReader<ResolveReqV1>::from_msg(msg).unwrap_ok();
 
-                 REQUIRE(std::string(rd.reader().getAttributes()[0].getKey().cStr()) == "service");
-                 REQUIRE(std::string(rd.reader().getAttributes()[0].getValue().cStr()) ==
+                 REQUIRE(std::string(rd.reader().getName()[0].getKey().cStr()) == "service");
+                 REQUIRE(std::string(rd.reader().getName()[0].getValue().cStr()) ==
                          "time_series_db");
 
                  auto bd = seanerbus::msg::MessageBuilder<ResolveResV1>();
 
-                 seanerbus::msg::Address addr(0x0, 0x1);
-                 bd.builder().initMatchingInterfaces(1);
-                 bd.builder().getMatchingInterfaces()[0].setUpper(addr.u_.upper);
-                 bd.builder().getMatchingInterfaces()[0].setLower(addr.u_.lower);
+                 seanerbus::msg::Entity entity(0x0, 0x1);
+                 bd.builder().initEntities(1);
+                 bd.builder().getEntities()[0].setUpper(entity.u_.upper);
+                 bd.builder().getEntities()[0].setLower(entity.u_.lower);
 
-                 conn.respond_to(msg, bd.to_message(msg.address()),
+                 conn.respond_to(msg, bd.to_message(msg.entity()),
                                  [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
              });
          },
           [](auto& conn) {
-              conn.register_endpoint(seanerbus::msg::Address(0, 1), [](auto& conn, auto res) {
+              conn.register_endpoint(seanerbus::msg::Entity(0, 1), [](auto& conn, auto res) {
                   REQUIRE(res.ok());
 
                   auto msg = res.unwrap_ok();
@@ -368,10 +368,10 @@ TEST_CASE("get_aggregate() works")
 
                   auto rd = seanerbus::msg::MessageReader<HistoryReqV1>::from_msg(msg).unwrap_ok();
 
-                  auto addr = seanerbus::msg::Address(0x0, 0x1);
+                  auto entity = seanerbus::msg::Entity(0x0, 0x1);
 
-                  REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
-                  REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
+                  REQUIRE(rd.reader().getEntity().getUpper() == entity.u_.upper);
+                  REQUIRE(rd.reader().getEntity().getLower() == entity.u_.lower);
                   REQUIRE(rd.reader().getStartTime() == 0);
                   REQUIRE(rd.reader().getEndTime() == 100);
                   REQUIRE(rd.reader().getHistoryType() == HistoryType::AGGREGATE);
@@ -381,12 +381,12 @@ TEST_CASE("get_aggregate() works")
 
                   seanerbus::time_series::History hist({ 0, 1, 2 }, { aggr });
                   hist.to_capnp(bd.builder().initHist());
-                  conn.respond_to(msg, bd.to_message(msg.address()),
+                  conn.respond_to(msg, bd.to_message(msg.entity()),
                                   [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
               });
           },
           [](auto& conn) {
-              seanerbus::time_series::get_aggregate(conn, seanerbus::msg::Address(0, 1), 0, 100,
+              seanerbus::time_series::get_aggregate(conn, seanerbus::msg::Entity(0, 1), 0, 100,
                                                     [](auto& conn, auto res) {
                                                         REQUIRE(res.ok());
                                                         auto aggr = res.unwrap_ok();
@@ -402,7 +402,7 @@ TEST_CASE("get_timeline() works")
 {
     MultiPartyHelper hl(
         { [](auto& conn) {
-             conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
+             conn.register_endpoint(seanerbus::msg::Entity::locator(), [](auto& conn, auto res) {
                  REQUIRE(res.ok());
 
                  auto msg = res.unwrap_ok();
@@ -411,23 +411,23 @@ TEST_CASE("get_timeline() works")
 
                  auto rd = seanerbus::msg::MessageReader<ResolveReqV1>::from_msg(msg).unwrap_ok();
 
-                 REQUIRE(std::string(rd.reader().getAttributes()[0].getKey().cStr()) == "service");
-                 REQUIRE(std::string(rd.reader().getAttributes()[0].getValue().cStr()) ==
+                 REQUIRE(std::string(rd.reader().getName()[0].getKey().cStr()) == "service");
+                 REQUIRE(std::string(rd.reader().getName()[0].getValue().cStr()) ==
                          "time_series_db");
 
                  auto bd = seanerbus::msg::MessageBuilder<ResolveResV1>();
 
-                 seanerbus::msg::Address addr(0x0, 0x2);
-                 bd.builder().initMatchingInterfaces(1);
-                 bd.builder().getMatchingInterfaces()[0].setUpper(addr.u_.upper);
-                 bd.builder().getMatchingInterfaces()[0].setLower(addr.u_.lower);
+                 seanerbus::msg::Entity entity(0x0, 0x2);
+                 bd.builder().initEntities(1);
+                 bd.builder().getEntities()[0].setUpper(entity.u_.upper);
+                 bd.builder().getEntities()[0].setLower(entity.u_.lower);
 
-                 conn.respond_to(msg, bd.to_message(msg.address()),
+                 conn.respond_to(msg, bd.to_message(msg.entity()),
                                  [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
              });
          },
           [](auto& conn) {
-              conn.register_endpoint(seanerbus::msg::Address(0, 2), [](auto& conn, auto res) {
+              conn.register_endpoint(seanerbus::msg::Entity(0, 2), [](auto& conn, auto res) {
                   REQUIRE(res.ok());
 
                   auto msg = res.unwrap_ok();
@@ -436,10 +436,10 @@ TEST_CASE("get_timeline() works")
 
                   auto rd = seanerbus::msg::MessageReader<HistoryReqV1>::from_msg(msg).unwrap_ok();
 
-                  auto addr = seanerbus::msg::Address(0x0, 0x1);
+                  auto entity = seanerbus::msg::Entity(0x0, 0x1);
 
-                  REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
-                  REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
+                  REQUIRE(rd.reader().getEntity().getUpper() == entity.u_.upper);
+                  REQUIRE(rd.reader().getEntity().getLower() == entity.u_.lower);
                   REQUIRE(rd.reader().getStartTime() == 0);
                   REQUIRE(rd.reader().getEndTime() == 100);
                   REQUIRE(rd.reader().getIntervalMax() == 1);
@@ -448,13 +448,13 @@ TEST_CASE("get_timeline() works")
 
                   seanerbus::time_series::History hist({ 0, 1, 2 }, { 3, 4, 5 });
                   hist.to_capnp(bd.builder().initHist());
-                  conn.respond_to(msg, bd.to_message(msg.address()),
+                  conn.respond_to(msg, bd.to_message(msg.entity()),
                                   [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
               });
           },
           [](auto& conn) {
               seanerbus::time_series::get_timeline(
-                  conn, seanerbus::msg::Address(0, 1), 0, 100, 1, [](auto& conn, auto res) {
+                  conn, seanerbus::msg::Entity(0, 1), 0, 100, 1, [](auto& conn, auto res) {
                       REQUIRE(res.ok());
 
                       auto hist = res.unwrap_ok();
@@ -476,7 +476,7 @@ TEST_CASE("unregister resolve works when errors")
 {
     MultiPartyHelper hl(
         { [](auto& conn) {
-             conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
+             conn.register_endpoint(seanerbus::msg::Entity::locator(), [](auto& conn, auto res) {
                  REQUIRE(res.ok());
 
                  auto msg = res.unwrap_ok();
@@ -486,21 +486,21 @@ TEST_CASE("unregister resolve works when errors")
                  auto rd = seanerbus::msg::MessageReader<UnregisterResolveReqV1>::from_msg(msg)
                                .unwrap_ok();
 
-                 auto addr = seanerbus::msg::Address(0xf00, 0xba5);
+                 auto entity = seanerbus::msg::Entity(0xf00, 0xba5);
 
-                 REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
-                 REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
+                 REQUIRE(rd.reader().getEntity().getUpper() == entity.u_.upper);
+                 REQUIRE(rd.reader().getEntity().getLower() == entity.u_.lower);
                  auto bd = seanerbus::msg::MessageBuilder<ErrorResV1>();
 
                  bd.builder().setErrorCode(1);
                  bd.builder().setWhat("Test failure!");
-                 conn.respond_to(msg, bd.to_message(msg.address()),
+                 conn.respond_to(msg, bd.to_message(msg.entity()),
                                  [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
              });
          },
           [](auto& conn) {
               seanerbus::resolve::unregister_resolve(
-                  conn, seanerbus::msg::Address(0xf00, 0xba5), [](auto& conn, auto res) {
+                  conn, seanerbus::msg::Entity(0xf00, 0xba5), [](auto& conn, auto res) {
                       REQUIRE(!res.ok());
 
                       REQUIRE(std::string(res.unwrap_error().what()) == "Test failure!");
@@ -515,7 +515,7 @@ TEST_CASE("unregister_resolve() works")
 {
     MultiPartyHelper hl(
         { [](auto& conn) {
-             conn.register_endpoint(seanerbus::msg::Address::locator(), [](auto& conn, auto res) {
+             conn.register_endpoint(seanerbus::msg::Entity::locator(), [](auto& conn, auto res) {
                  REQUIRE(res.ok());
 
                  auto msg = res.unwrap_ok();
@@ -525,21 +525,21 @@ TEST_CASE("unregister_resolve() works")
                  auto rd = seanerbus::msg::MessageReader<UnregisterResolveReqV1>::from_msg(msg)
                                .unwrap_ok();
 
-                 auto addr = seanerbus::msg::Address(0xf00, 0xba5);
+                 auto entity = seanerbus::msg::Entity(0xf00, 0xba5);
 
-                 REQUIRE(rd.reader().getAddress().getUpper() == addr.u_.upper);
-                 REQUIRE(rd.reader().getAddress().getLower() == addr.u_.lower);
+                 REQUIRE(rd.reader().getEntity().getUpper() == entity.u_.upper);
+                 REQUIRE(rd.reader().getEntity().getLower() == entity.u_.lower);
                  auto bd = seanerbus::msg::MessageBuilder<ErrorResV1>();
 
                  bd.builder().setErrorCode(1);
                  bd.builder().setWhat("Test failure!");
-                 conn.respond_to(msg, bd.to_message(msg.address()),
+                 conn.respond_to(msg, bd.to_message(msg.entity()),
                                  [](auto& conn, auto err) { err.unwrap_ok(), conn.shutdown(); });
              });
          },
           [](auto& conn) {
               seanerbus::resolve::unregister_resolve(
-                  conn, seanerbus::msg::Address(0xf00, 0xba5), [](auto& conn, auto res) {
+                  conn, seanerbus::msg::Entity(0xf00, 0xba5), [](auto& conn, auto res) {
                       REQUIRE(!res.ok());
 
                       REQUIRE(std::string(res.unwrap_error().what()) == "Test failure!");

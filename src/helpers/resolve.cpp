@@ -15,7 +15,7 @@ namespace
 {
 void resolve_res_fn(
     seanerbus::client::Connection& conn, Expected<msg::Message, Error> res,
-    const std::function<void(client::Connection&, Expected<std::vector<msg::Address>, Error>)>&
+    const std::function<void(client::Connection&, Expected<std::vector<msg::Entity>, Error>)>&
         on_resolve)
 {
 
@@ -33,23 +33,23 @@ void resolve_res_fn(
     }
 
     auto msg_reader = msg_reader_res.unwrap_ok();
-    std::vector<msg::Address> addrs;
-    for (const auto& attr : msg_reader.reader().getMatchingInterfaces())
+    std::vector<msg::Entity> entitys;
+    for (const auto& attr : msg_reader.reader().getEntities())
     {
-        addrs.emplace_back(msg::Uuid(attr.getUpper(), attr.getLower()));
+        entitys.emplace_back(msg::Uuid(attr.getUpper(), attr.getLower()));
     }
 
-    on_resolve(conn, std::move(addrs));
+    on_resolve(conn, std::move(entitys));
 }
 } // namespace
 
 void resolve(
     client::Connection& conn, const std::map<std::string, std::string>& name,
-    std::function<void(client::Connection&, Expected<std::vector<msg::Address>, Error>)> on_resolve)
+    std::function<void(client::Connection&, Expected<std::vector<msg::Entity>, Error>)> on_resolve)
 {
     msg::MessageBuilder<ResolveReqV1> req;
 
-    auto attr_bld = req.builder().initAttributes(name.size());
+    auto attr_bld = req.builder().initName(name.size());
 
     int i = 0;
     for (const auto& kv : name)
@@ -60,7 +60,7 @@ void resolve(
         i++;
     }
 
-    conn.request(req.to_message(msg::Address::locator()), [on_resolve](auto& conn, auto msg) {
+    conn.request(req.to_message(msg::Entity::locator()), [on_resolve](auto& conn, auto msg) {
         resolve_res_fn(conn, std::move(msg), on_resolve);
     });
 }
@@ -97,17 +97,17 @@ void reverse_resolve_res_fn(
 } // namespace
 
 void reverse_resolve(
-    client::Connection& conn, const msg::Address& addr,
+    client::Connection& conn, const msg::Entity& entity,
     std::function<void(client::Connection&, Expected<std::map<std::string, std::string>, Error>)>
         on_rev_resolve)
 {
 
     msg::MessageBuilder<ReverseResolveReqV1> msg_builder;
-    auto msg_addr = msg_builder.builder().initAddress();
-    msg_addr.setLower(addr.u_.lower);
-    msg_addr.setUpper(addr.u_.upper);
+    auto msg_entity = msg_builder.builder().initEntity();
+    msg_entity.setLower(entity.u_.lower);
+    msg_entity.setUpper(entity.u_.upper);
 
-    conn.request(msg_builder.to_message(msg::Address::locator()),
+    conn.request(msg_builder.to_message(msg::Entity::locator()),
                  [on_rev_resolve](auto& conn, auto msg) {
                      reverse_resolve_res_fn(conn, std::move(msg), on_rev_resolve);
                  });
@@ -147,7 +147,7 @@ void register_resolve_res_fn(
 
 void register_resolve(
     client::Connection& conn, const std::map<std::string, std::string>& name,
-    const msg::Address& addr,
+    const msg::Entity& entity,
     std::function<void(client::Connection&, Expected<void, Error>)> on_register_resolve)
 {
 
@@ -162,11 +162,11 @@ void register_resolve(
 
         i++;
     }
-    auto msg_addr = msg_builder.builder().initAddress();
-    msg_addr.setLower(addr.u_.lower);
-    msg_addr.setUpper(addr.u_.upper);
+    auto msg_entity = msg_builder.builder().initEntity();
+    msg_entity.setLower(entity.u_.lower);
+    msg_entity.setUpper(entity.u_.upper);
 
-    conn.request(msg_builder.to_message(msg::Address::locator()),
+    conn.request(msg_builder.to_message(msg::Entity::locator()),
                  [on_register_resolve](auto& conn, auto msg) {
                      register_resolve_res_fn(conn, std::move(msg), on_register_resolve);
                  });
@@ -202,16 +202,16 @@ void unregister_resolve_res_fn(
 } // namespace
 
 void unregister_resolve(
-    client::Connection& conn, const msg::Address& addr,
+    client::Connection& conn, const msg::Entity& entity,
     std::function<void(client::Connection&, Expected<void, Error>)> on_unregister_resolve)
 {
     msg::MessageBuilder<::UnregisterResolveReqV1> msg_builder;
 
-    auto msg_addr = msg_builder.builder().initAddress();
-    msg_addr.setLower(addr.u_.lower);
-    msg_addr.setUpper(addr.u_.upper);
+    auto msg_entity = msg_builder.builder().initEntity();
+    msg_entity.setLower(entity.u_.lower);
+    msg_entity.setUpper(entity.u_.upper);
 
-    conn.request(msg_builder.to_message(msg::Address::locator()),
+    conn.request(msg_builder.to_message(msg::Entity::locator()),
                  [on_unregister_resolve](auto& conn, auto msg) {
                      unregister_resolve_res_fn(conn, std::move(msg), on_unregister_resolve);
                  });

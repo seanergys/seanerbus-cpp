@@ -51,7 +51,7 @@ public:
         const std::function<void(client::Connection&, Expected<void, Error>)>& on_respond) override;
 
     void register_endpoint(
-        const msg::Address& addr,
+        const msg::Entity& entity,
         const std::function<void(seanerbus::client::Connection&,
                                  Expected<msg::Message, Error> msg)>& on_request) override;
 
@@ -62,7 +62,7 @@ private:
 
     std::map<uint64_t, backend::demobus::ConnectionId> open_requests_;
 
-    std::map<msg::Address, std::function<void(client::Connection&, Expected<msg::Message, Error>)>>
+    std::map<msg::Entity, std::function<void(client::Connection&, Expected<msg::Message, Error>)>>
         req_cbs_;
 
     std::map<uint64_t, std::function<void(client::Connection&, Expected<msg::Message, Error>)>>

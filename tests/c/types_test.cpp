@@ -36,51 +36,50 @@ TEST_CASE("C view helpers create borrowed views")
     REQUIRE(empty_byte_view.size == 0);
 }
 
-TEST_CASE("C address API creates and formats addresses")
+TEST_CASE("C entity API creates and formats entities")
 {
     char buffer[37] = { 0 };
     char small_buffer[36];
     uint64_t upper = 0;
     uint64_t lower = 0;
     size_t size = 0;
-    seanerbus_address_t* address = nullptr;
-    seanerbus_address_t* clone = nullptr;
-    seanerbus_address_t* locator = nullptr;
+    seanerbus_entity_t* entity = nullptr;
+    seanerbus_entity_t* clone = nullptr;
+    seanerbus_entity_t* locator = nullptr;
     seanerbus_error_t* error = nullptr;
     seanerbus_error_t* error_clone = nullptr;
 
-    REQUIRE(seanerbus_address_create(nullptr, nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
-    REQUIRE(seanerbus_address_create(&address, nullptr) == SEANERBUS_STATUS_OK);
-    REQUIRE(address != nullptr);
-    REQUIRE(seanerbus_address_to_string(address, nullptr, 0, &size, nullptr) ==
-            SEANERBUS_STATUS_OK);
+    REQUIRE(seanerbus_entity_create(nullptr, nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
+    REQUIRE(seanerbus_entity_create(&entity, nullptr) == SEANERBUS_STATUS_OK);
+    REQUIRE(entity != nullptr);
+    REQUIRE(seanerbus_entity_to_string(entity, nullptr, 0, &size, nullptr) == SEANERBUS_STATUS_OK);
     REQUIRE(size == sizeof(buffer));
-    seanerbus_address_destroy(address);
+    seanerbus_entity_destroy(entity);
 
-    REQUIRE(seanerbus_address_create_from_u64(0x123456789abcdef0, 0x0123456789abcdef, &address,
-                                              nullptr) == SEANERBUS_STATUS_OK);
-    REQUIRE(seanerbus_address_get_parts(address, &upper, &lower, nullptr) == SEANERBUS_STATUS_OK);
+    REQUIRE(seanerbus_entity_create_from_u64(0x123456789abcdef0, 0x0123456789abcdef, &entity,
+                                             nullptr) == SEANERBUS_STATUS_OK);
+    REQUIRE(seanerbus_entity_get_parts(entity, &upper, &lower, nullptr) == SEANERBUS_STATUS_OK);
     REQUIRE(upper == 0x123456789abcdef0);
     REQUIRE(lower == 0x0123456789abcdef);
 
     std::memset(small_buffer, 'x', sizeof(small_buffer));
-    REQUIRE(seanerbus_address_to_string(address, small_buffer, sizeof(small_buffer), &size,
-                                        nullptr) == SEANERBUS_STATUS_OK);
+    REQUIRE(seanerbus_entity_to_string(entity, small_buffer, sizeof(small_buffer), &size,
+                                       nullptr) == SEANERBUS_STATUS_OK);
     REQUIRE(size == sizeof(buffer));
     REQUIRE(small_buffer[0] == 'x');
 
-    REQUIRE(seanerbus_address_to_string(address, buffer, sizeof(buffer), &size, nullptr) ==
+    REQUIRE(seanerbus_entity_to_string(entity, buffer, sizeof(buffer), &size, nullptr) ==
             SEANERBUS_STATUS_OK);
     REQUIRE(std::strcmp(buffer, "12345678-9abc-def0-0123-456789abcdef") == 0);
 
-    REQUIRE(seanerbus_address_clone(address, &clone, nullptr) == SEANERBUS_STATUS_OK);
+    REQUIRE(seanerbus_entity_clone(entity, &clone, nullptr) == SEANERBUS_STATUS_OK);
     REQUIRE(clone != nullptr);
-    REQUIRE(clone != address);
-    REQUIRE(seanerbus_address_get_parts(clone, &upper, &lower, nullptr) == SEANERBUS_STATUS_OK);
+    REQUIRE(clone != entity);
+    REQUIRE(seanerbus_entity_get_parts(clone, &upper, &lower, nullptr) == SEANERBUS_STATUS_OK);
     REQUIRE(upper == 0x123456789abcdef0);
     REQUIRE(lower == 0x0123456789abcdef);
 
-    REQUIRE(seanerbus_address_create_from_string("invalid", &address, &error) ==
+    REQUIRE(seanerbus_entity_create_from_string("invalid", &entity, &error) ==
             SEANERBUS_STATUS_EXCEPTION);
     REQUIRE(error != nullptr);
     REQUIRE(std::strcmp(seanerbus_error_message(error), "invalid UUID string") == 0);
@@ -92,16 +91,16 @@ TEST_CASE("C address API creates and formats addresses")
     REQUIRE(seanerbus_error_clone(nullptr, &error_clone) == SEANERBUS_STATUS_INVALID_ARGUMENT);
     REQUIRE(error_clone == nullptr);
 
-    REQUIRE(seanerbus_address_create_locator(&locator, nullptr) == SEANERBUS_STATUS_OK);
-    REQUIRE(seanerbus_address_get_parts(locator, &upper, &lower, nullptr) == SEANERBUS_STATUS_OK);
+    REQUIRE(seanerbus_entity_create_locator(&locator, nullptr) == SEANERBUS_STATUS_OK);
+    REQUIRE(seanerbus_entity_get_parts(locator, &upper, &lower, nullptr) == SEANERBUS_STATUS_OK);
     REQUIRE(upper == 0);
     REQUIRE(lower == 0x10ca105);
 
     seanerbus_error_destroy(error_clone);
     seanerbus_error_destroy(error);
-    seanerbus_address_destroy(locator);
-    seanerbus_address_destroy(clone);
-    seanerbus_address_destroy(address);
+    seanerbus_entity_destroy(locator);
+    seanerbus_entity_destroy(clone);
+    seanerbus_entity_destroy(entity);
 }
 
 // NOLINTEND(bugprone-chained-comparison)

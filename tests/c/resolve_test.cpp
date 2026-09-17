@@ -9,13 +9,13 @@
 namespace
 {
 void resolve_callback(seanerbus_connection_t* connection, seanerbus_status_t status,
-                      const seanerbus_address_t* const* addresses, size_t address_count,
+                      const seanerbus_entity_t* const* entities, size_t entity_count,
                       const seanerbus_error_t* error, void* user_data)
 {
     (void)connection;
     (void)status;
-    (void)addresses;
-    (void)address_count;
+    (void)entities;
+    (void)entity_count;
     (void)error;
     (void)user_data;
 }
@@ -73,7 +73,7 @@ TEST_CASE("C resolve API validates arguments")
     const auto missing_key = seanerbus_name_entry_from_c_strings(nullptr, "value");
     const auto missing_value = seanerbus_name_entry_from_c_strings("key", nullptr);
     auto* fake_connection = reinterpret_cast<seanerbus_connection_t*>(1);
-    auto* fake_address = reinterpret_cast<seanerbus_address_t*>(1);
+    auto* fake_entity = reinterpret_cast<seanerbus_entity_t*>(1);
 
     REQUIRE(seanerbus_resolve(nullptr, nullptr, 0, nullptr, nullptr, nullptr) ==
             SEANERBUS_STATUS_INVALID_ARGUMENT);
@@ -88,18 +88,18 @@ TEST_CASE("C resolve API validates arguments")
             SEANERBUS_STATUS_INVALID_ARGUMENT);
     REQUIRE(seanerbus_reverse_resolve(fake_connection, nullptr, reverse_resolve_callback, nullptr,
                                       nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
-    REQUIRE(seanerbus_reverse_resolve(fake_connection, fake_address, nullptr, nullptr, nullptr) ==
+    REQUIRE(seanerbus_reverse_resolve(fake_connection, fake_entity, nullptr, nullptr, nullptr) ==
             SEANERBUS_STATUS_INVALID_ARGUMENT);
 
     REQUIRE(seanerbus_register_resolve(nullptr, nullptr, 0, nullptr, nullptr, nullptr, nullptr) ==
             SEANERBUS_STATUS_INVALID_ARGUMENT);
-    REQUIRE(seanerbus_register_resolve(fake_connection, nullptr, 1, fake_address,
+    REQUIRE(seanerbus_register_resolve(fake_connection, nullptr, 1, fake_entity,
                                        completion_callback, nullptr,
                                        nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
-    REQUIRE(seanerbus_register_resolve(fake_connection, &missing_key, 1, fake_address,
+    REQUIRE(seanerbus_register_resolve(fake_connection, &missing_key, 1, fake_entity,
                                        completion_callback, nullptr,
                                        nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
-    REQUIRE(seanerbus_register_resolve(fake_connection, &missing_value, 1, fake_address,
+    REQUIRE(seanerbus_register_resolve(fake_connection, &missing_value, 1, fake_entity,
                                        completion_callback, nullptr,
                                        nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
 
@@ -107,8 +107,8 @@ TEST_CASE("C resolve API validates arguments")
             SEANERBUS_STATUS_INVALID_ARGUMENT);
     REQUIRE(seanerbus_unregister_resolve(fake_connection, nullptr, completion_callback, nullptr,
                                          nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
-    REQUIRE(seanerbus_unregister_resolve(fake_connection, fake_address, nullptr, nullptr,
-                                         nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
+    REQUIRE(seanerbus_unregister_resolve(fake_connection, fake_entity, nullptr, nullptr, nullptr) ==
+            SEANERBUS_STATUS_INVALID_ARGUMENT);
 }
 
 // NOLINTEND(bugprone-chained-comparison)

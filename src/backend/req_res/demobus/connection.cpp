@@ -66,7 +66,7 @@ void Connection::handle()
             {
                 m_.lock();
                 open_requests_[msg.matching_id] = msg.from;
-                auto cb = req_cbs_.at(msg.address);
+                auto cb = req_cbs_.at(msg.entity);
                 m_.unlock();
                 cb(conn_, msg.to_msg());
             }
@@ -112,7 +112,7 @@ void Connection::request(
     const msg::Message& message,
     const std::function<void(client::Connection&, Expected<msg::Message, Error>)>& on_finish)
 {
-    auto msg = backend::demobus::Message::request(message.address(), message.payload_type_as_int(),
+    auto msg = backend::demobus::Message::request(message.entity(), message.payload_type_as_int(),
                                                   message.payload(), message.matching_id());
 
     str_.enqueue(std::move(msg), [on_finish](auto& conn, Expected<msg::Message, Error> msg) {
@@ -130,7 +130,7 @@ void Connection::respond_to(
     const std::function<void(client::Connection&, Expected<void, Error>)>& on_respond)
 {
     str_.enqueue(backend::demobus::Message::response(
-                     responding_to.address(), message.payload_type_as_int(), message.payload(),
+                     responding_to.entity(), message.payload_type_as_int(), message.payload(),
                      responding_to.matching_id(), open_requests_.at(responding_to.matching_id())),
                  [on_respond](auto& conn, Expected<void, Error> msg) {
                      on_respond(reinterpret_cast<client::Connection&>(conn), std::move(msg));
@@ -142,17 +142,17 @@ void Connection::respond_to(
 }
 
 void Connection::register_endpoint(
-    const msg::Address& addr,
+    const msg::Entity& entity,
     const std::function<void(seanerbus::client::Connection&, Expected<msg::Message, Error> msg)>&
         on_request)
 {
-    str_.enqueue(backend::demobus::Message::register_endpoint(addr),
+    str_.enqueue(backend::demobus::Message::register_endpoint(entity),
                  [on_request](auto& conn, Expected<msg::Message, Error> msg) {
                      on_request(reinterpret_cast<client::Connection&>(conn), std::move(msg));
                  });
 
     m_.lock();
-    req_cbs_.emplace(std::piecewise_construct, std::forward_as_tuple(addr),
+    req_cbs_.emplace(std::piecewise_construct, std::forward_as_tuple(entity),
                      std::forward_as_tuple(on_request));
     m_.unlock();
 }

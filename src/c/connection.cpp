@@ -176,18 +176,18 @@ seanerbus_status_t seanerbus_connection_publish(seanerbus_connection_t* connecti
 }
 
 seanerbus_status_t seanerbus_connection_subscribe(seanerbus_connection_t* connection,
-                                                  const seanerbus_address_t* address,
+                                                  const seanerbus_entity_t* entity,
                                                   seanerbus_message_callback_t callback,
                                                   void* user_data, seanerbus_error_t** out_error)
 {
-    if (connection == nullptr || address == nullptr || callback == nullptr)
+    if (connection == nullptr || entity == nullptr || callback == nullptr)
     {
         return SEANERBUS_STATUS_INVALID_ARGUMENT;
     }
 
     return seanerbus::c::guard(out_error, [&] {
         connection->inner.subscribe(
-            address->inner,
+            entity->inner,
             [connection, callback, user_data](
                 seanerbus::client::Connection&,
                 const seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error>& result) {
@@ -240,19 +240,19 @@ seanerbus_status_t seanerbus_connection_respond_to(seanerbus_connection_t* conne
 }
 
 seanerbus_status_t seanerbus_connection_register_endpoint(seanerbus_connection_t* connection,
-                                                          const seanerbus_address_t* address,
+                                                          const seanerbus_entity_t* entity,
                                                           seanerbus_message_callback_t callback,
                                                           void* user_data,
                                                           seanerbus_error_t** out_error)
 {
-    if (connection == nullptr || address == nullptr || callback == nullptr)
+    if (connection == nullptr || entity == nullptr || callback == nullptr)
     {
         return SEANERBUS_STATUS_INVALID_ARGUMENT;
     }
 
     return seanerbus::c::guard(out_error, [&] {
         connection->inner.register_endpoint(
-            address->inner,
+            entity->inner,
             [connection, callback, user_data](
                 seanerbus::client::Connection&,
                 const seanerbus::Expected<seanerbus::msg::Message, seanerbus::Error>& result) {

@@ -12,12 +12,12 @@
 
 #include "internal.hpp"
 
-seanerbus_status_t seanerbus_message_create(const seanerbus_address_t* address,
-                                            uint64_t payload_type, seanerbus_byte_view_t payload,
-                                            uint64_t matching_id, seanerbus_message_t** out_message,
+seanerbus_status_t seanerbus_message_create(const seanerbus_entity_t* entity, uint64_t payload_type,
+                                            seanerbus_byte_view_t payload, uint64_t matching_id,
+                                            seanerbus_message_t** out_message,
                                             seanerbus_error_t** out_error)
 {
-    if (address == nullptr || out_message == nullptr)
+    if (entity == nullptr || out_message == nullptr)
     {
         return SEANERBUS_STATUS_INVALID_ARGUMENT;
     }
@@ -36,7 +36,7 @@ seanerbus_status_t seanerbus_message_create(const seanerbus_address_t* address,
         }
 
         auto message = std::make_unique<seanerbus_message_t>(seanerbus_message_t{
-            seanerbus::msg::Message(address->inner, payload_type, payload_bytes, matching_id) });
+            seanerbus::msg::Message(entity->inner, payload_type, payload_bytes, matching_id) });
         *out_message = message.release();
     });
 }
@@ -61,19 +61,19 @@ seanerbus_status_t seanerbus_message_clone(const seanerbus_message_t* message,
     });
 }
 
-seanerbus_status_t seanerbus_message_get_address(const seanerbus_message_t* message,
-                                                 seanerbus_address_t** out_address,
-                                                 seanerbus_error_t** out_error)
+seanerbus_status_t seanerbus_message_get_entity(const seanerbus_message_t* message,
+                                                seanerbus_entity_t** out_entity,
+                                                seanerbus_error_t** out_error)
 {
-    if (message == nullptr || out_address == nullptr)
+    if (message == nullptr || out_entity == nullptr)
     {
         return SEANERBUS_STATUS_INVALID_ARGUMENT;
     }
 
     return seanerbus::c::guard(out_error, [&] {
-        auto address =
-            std::make_unique<seanerbus_address_t>(seanerbus_address_t{ message->inner.address() });
-        *out_address = address.release();
+        auto entity =
+            std::make_unique<seanerbus_entity_t>(seanerbus_entity_t{ message->inner.entity() });
+        *out_entity = entity.release();
     });
 }
 

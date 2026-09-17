@@ -46,7 +46,7 @@ public:
         const msg::Message& message,
         const std::function<void(client::Connection&, Expected<void, Error>)>& on_publish) override;
 
-    void subscribe(const msg::Address& address,
+    void subscribe(const msg::Entity& entity,
                    const std::function<void(client::Connection&, Expected<msg::Message, Error>)>&
                        on_publish) override;
 
@@ -59,7 +59,7 @@ private:
 
     std::mutex m_;
     std::atomic_bool in_shutdown_ = false;
-    std::map<msg::Address, std::function<void(client::Connection&, Expected<msg::Message, Error>)>>
+    std::map<msg::Entity, std::function<void(client::Connection&, Expected<msg::Message, Error>)>>
         sub_cbs_;
 };
 }; // namespace seanerbus::backend::pub_sub::demobus

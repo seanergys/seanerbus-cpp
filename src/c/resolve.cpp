@@ -58,7 +58,7 @@ void invoke_completion_callback(seanerbus_connection_t* connection,
 
 void invoke_resolve_callback(
     seanerbus_connection_t* connection, seanerbus_resolve_callback_t callback, void* user_data,
-    const seanerbus::Expected<std::vector<seanerbus::msg::Address>, seanerbus::Error>& result)
+    const seanerbus::Expected<std::vector<seanerbus::msg::Entity>, seanerbus::Error>& result)
 {
     if (!result.ok())
     {
@@ -81,21 +81,21 @@ void invoke_resolve_callback(
         return;
     }
 
-    std::vector<seanerbus_address_t> addresses;
-    std::vector<const seanerbus_address_t*> address_pointers;
+    std::vector<seanerbus_entity_t> entities;
+    std::vector<const seanerbus_entity_t*> entity_pointers;
     try
     {
-        const auto& resolved_addresses = result.get_ok();
-        addresses.reserve(resolved_addresses.size());
-        address_pointers.reserve(resolved_addresses.size());
+        const auto& resolved_entities = result.get_ok();
+        entities.reserve(resolved_entities.size());
+        entity_pointers.reserve(resolved_entities.size());
 
-        for (const auto& address : resolved_addresses)
+        for (const auto& entity : resolved_entities)
         {
-            addresses.emplace_back(seanerbus_address_t{ address });
+            entities.emplace_back(seanerbus_entity_t{ entity });
         }
-        for (const auto& address : addresses)
+        for (const auto& entity : entities)
         {
-            address_pointers.emplace_back(&address);
+            entity_pointers.emplace_back(&entity);
         }
     }
     catch (const std::exception& e)
@@ -109,7 +109,7 @@ void invoke_resolve_callback(
         return;
     }
     callback(connection, SEANERBUS_STATUS_OK,
-             address_pointers.empty() ? nullptr : address_pointers.data(), address_pointers.size(),
+             entity_pointers.empty() ? nullptr : entity_pointers.data(), entity_pointers.size(),
              nullptr, user_data);
 }
 
@@ -219,24 +219,24 @@ seanerbus_status_t seanerbus_resolve(seanerbus_connection_t* connection,
             connection->inner, name_map,
             [connection, callback, user_data](
                 seanerbus::client::Connection&,
-                const seanerbus::Expected<std::vector<seanerbus::msg::Address>, seanerbus::Error>&
+                const seanerbus::Expected<std::vector<seanerbus::msg::Entity>, seanerbus::Error>&
                     result) { invoke_resolve_callback(connection, callback, user_data, result); });
     });
 }
 
 seanerbus_status_t seanerbus_reverse_resolve(seanerbus_connection_t* connection,
-                                             const seanerbus_address_t* address,
+                                             const seanerbus_entity_t* entity,
                                              seanerbus_reverse_resolve_callback_t callback,
                                              void* user_data, seanerbus_error_t** out_error)
 {
-    if (connection == nullptr || address == nullptr || callback == nullptr)
+    if (connection == nullptr || entity == nullptr || callback == nullptr)
     {
         return SEANERBUS_STATUS_INVALID_ARGUMENT;
     }
 
     return seanerbus::c::guard(out_error, [&] {
         seanerbus::resolve::reverse_resolve(
-            connection->inner, address->inner,
+            connection->inner, entity->inner,
             [connection, callback, user_data](
                 seanerbus::client::Connection&,
                 const seanerbus::Expected<std::map<std::string, std::string>, seanerbus::Error>&
@@ -249,11 +249,11 @@ seanerbus_status_t seanerbus_reverse_resolve(seanerbus_connection_t* connection,
 seanerbus_status_t seanerbus_register_resolve(seanerbus_connection_t* connection,
                                               const seanerbus_name_entry_t* name_entries,
                                               size_t name_entry_count,
-                                              const seanerbus_address_t* address,
+                                              const seanerbus_entity_t* entity,
                                               seanerbus_completion_callback_t callback,
                                               void* user_data, seanerbus_error_t** out_error)
 {
-    if (connection == nullptr || address == nullptr || callback == nullptr)
+    if (connection == nullptr || entity == nullptr || callback == nullptr)
     {
         return SEANERBUS_STATUS_INVALID_ARGUMENT;
     }
@@ -273,7 +273,7 @@ seanerbus_status_t seanerbus_register_resolve(seanerbus_connection_t* connection
     return seanerbus::c::guard(out_error, [&] {
         auto name_map = copy_name_entries(name_entries, name_entry_count);
         seanerbus::resolve::register_resolve(
-            connection->inner, name_map, address->inner,
+            connection->inner, name_map, entity->inner,
             [connection, callback,
              user_data](seanerbus::client::Connection&,
                         const seanerbus::Expected<void, seanerbus::Error>& result) {
@@ -283,18 +283,18 @@ seanerbus_status_t seanerbus_register_resolve(seanerbus_connection_t* connection
 }
 
 seanerbus_status_t seanerbus_unregister_resolve(seanerbus_connection_t* connection,
-                                                const seanerbus_address_t* address,
+                                                const seanerbus_entity_t* entity,
                                                 seanerbus_completion_callback_t callback,
                                                 void* user_data, seanerbus_error_t** out_error)
 {
-    if (connection == nullptr || address == nullptr || callback == nullptr)
+    if (connection == nullptr || entity == nullptr || callback == nullptr)
     {
         return SEANERBUS_STATUS_INVALID_ARGUMENT;
     }
 
     return seanerbus::c::guard(out_error, [&] {
         seanerbus::resolve::unregister_resolve(
-            connection->inner, address->inner,
+            connection->inner, entity->inner,
             [connection, callback,
              user_data](seanerbus::client::Connection&,
                         const seanerbus::Expected<void, seanerbus::Error>& result) {

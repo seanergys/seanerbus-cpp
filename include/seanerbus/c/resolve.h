@@ -55,25 +55,25 @@ extern "C"
     /**
      * Callback invoked when an asynchronous resolve operation completes.
      *
-     * On success, status is SEANERBUS_STATUS_OK, error is NULL, and addresses contains
-     * address_count borrowed addresses. addresses is NULL when address_count is zero. On failure,
-     * status is non-OK, addresses is NULL, address_count is zero, and error contains a borrowed
-     * detailed error when available. The connection, addresses, individual address handles, and
+     * On success, status is SEANERBUS_STATUS_OK, error is NULL, and entities contains
+     * entity_count borrowed entities. entities is NULL when entity_count is zero. On failure,
+     * status is non-OK, entities is NULL, entity_count is zero, and error contains a borrowed
+     * detailed error when available. The connection, entities, individual entity handles, and
      * error are valid only for the duration of the callback. user_data is passed through unchanged
      * and may be NULL.
      *
      * @param connection Borrowed connection that completed the operation.
      * @param status Completion status.
-     * @param addresses Borrowed array of borrowed resolved addresses, or NULL when
-     * address_count is zero or on failure.
-     * @param address_count Number of addresses in @p addresses.
+     * @param entities Borrowed array of borrowed resolved entities, or NULL when
+     * entity_count is zero or on failure.
+     * @param entity_count Number of entities in @p entities.
      * @param error Borrowed detailed error, or NULL on success or when unavailable.
      * @param user_data Caller-provided context pointer.
      */
     typedef void (*seanerbus_resolve_callback_t)(seanerbus_connection_t* connection,
                                                  seanerbus_status_t status,
-                                                 const seanerbus_address_t* const* addresses,
-                                                 size_t address_count,
+                                                 const seanerbus_entity_t* const* entities,
+                                                 size_t entity_count,
                                                  const seanerbus_error_t* error, void* user_data);
 
     /**
@@ -102,7 +102,7 @@ extern "C"
                                                          void* user_data);
 
     /**
-     * Asynchronously resolves a name map into a set of addresses.
+     * Asynchronously resolves a name map into a set of entities.
      *
      * A successful return means the request was accepted; the eventual result is delivered through
      * @p callback.
@@ -129,13 +129,13 @@ extern "C"
                                                          seanerbus_error_t** out_error);
 
     /**
-     * Asynchronously reverse-resolves an address into its associated name map.
+     * Asynchronously reverse-resolves an entity into its associated name map.
      *
      * A successful return means the request was accepted; the eventual result is delivered through
      * @p callback.
      *
-     * @param connection Connection used to reverse-resolve the address. Must not be NULL.
-     * @param address Address to reverse-resolve. Must not be NULL.
+     * @param connection Connection used to reverse-resolve the entity. Must not be NULL.
+     * @param entity Entity to reverse-resolve. Must not be NULL.
      * @param callback Completion callback invoked when reverse-resolution succeeds or fails. Must
      * not be NULL.
      * @param user_data Caller-owned context passed unchanged to @p callback. May be NULL and must
@@ -146,13 +146,13 @@ extern "C"
      * @return SEANERBUS_STATUS_OK on successful submission, or an error status on immediate
      * failure.
      */
-    SEANERBUS_C_API seanerbus_status_t seanerbus_reverse_resolve(
-        seanerbus_connection_t* connection, const seanerbus_address_t* address,
-        seanerbus_reverse_resolve_callback_t callback, void* user_data,
-        seanerbus_error_t** out_error);
+    SEANERBUS_C_API seanerbus_status_t
+    seanerbus_reverse_resolve(seanerbus_connection_t* connection, const seanerbus_entity_t* entity,
+                              seanerbus_reverse_resolve_callback_t callback, void* user_data,
+                              seanerbus_error_t** out_error);
 
     /**
-     * Asynchronously registers a name-to-address mapping with the naming service.
+     * Asynchronously registers a name-to-entity mapping with the naming service.
      *
      * A successful return means the request was accepted; the eventual backend outcome is delivered
      * through @p callback.
@@ -161,7 +161,7 @@ extern "C"
      * @param name_entries Array of name map entries to register. May be NULL if name_entry_count
      * is zero. Each key and value data pointer must otherwise be non-NULL.
      * @param name_entry_count Number of entries in the @p name_entries array. May be zero.
-     * @param address Address to associate with the name map. Must not be NULL. It is read during
+     * @param entity Entity to associate with the name map. Must not be NULL. It is read during
      * submission.
      * @param callback Completion callback invoked when registration succeeds or fails. Must not be
      * NULL.
@@ -175,17 +175,17 @@ extern "C"
      */
     SEANERBUS_C_API seanerbus_status_t seanerbus_register_resolve(
         seanerbus_connection_t* connection, const seanerbus_name_entry_t* name_entries,
-        size_t name_entry_count, const seanerbus_address_t* address,
+        size_t name_entry_count, const seanerbus_entity_t* entity,
         seanerbus_completion_callback_t callback, void* user_data, seanerbus_error_t** out_error);
 
     /**
-     * Asynchronously unregisters mappings associated with an address from the naming service.
+     * Asynchronously unregisters mappings associated with an entity from the naming service.
      *
      * A successful return means the request was accepted; the eventual backend outcome is delivered
      * through @p callback.
      *
      * @param connection Connection used to unregister mappings. Must not be NULL.
-     * @param address Address whose mappings are to be removed. Must not be NULL. It is read during
+     * @param entity Entity whose mappings are to be removed. Must not be NULL. It is read during
      * submission.
      * @param callback Completion callback invoked when unregistration succeeds or fails. Must not
      * be NULL.
@@ -198,7 +198,7 @@ extern "C"
      * failure.
      */
     SEANERBUS_C_API seanerbus_status_t seanerbus_unregister_resolve(
-        seanerbus_connection_t* connection, const seanerbus_address_t* address,
+        seanerbus_connection_t* connection, const seanerbus_entity_t* entity,
         seanerbus_completion_callback_t callback, void* user_data, seanerbus_error_t** out_error);
 #ifdef __cplusplus
 }

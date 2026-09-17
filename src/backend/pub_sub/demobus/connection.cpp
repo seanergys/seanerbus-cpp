@@ -69,7 +69,7 @@ void Connection::handle()
             case ::Message::MessageType::PUBLISH:
             {
                 m_.lock();
-                auto cb = sub_cbs_.at(msg.address);
+                auto cb = sub_cbs_.at(msg.entity);
                 m_.unlock();
                 cb(conn_, std::move(Expected<msg::Message, Error>(std::move(msg.to_msg()))));
                 break;
@@ -95,24 +95,24 @@ void Connection::publish(
     const msg::Message& message,
     const std::function<void(client::Connection&, Expected<void, Error>)>& on_publish)
 {
-    str_.enqueue(backend::demobus::Message::publish(
-                     message.address(), message.payload_type_as_int(), message.payload()),
+    str_.enqueue(backend::demobus::Message::publish(message.entity(), message.payload_type_as_int(),
+                                                    message.payload()),
                  [on_publish](auto& conn, Expected<void, Error> msg) {
                      on_publish(reinterpret_cast<client::Connection&>(conn), std::move(msg));
                  });
 }
 
 void Connection::subscribe(
-    const msg::Address& address,
+    const msg::Entity& entity,
     const std::function<void(client::Connection&, Expected<msg::Message, Error>)>& on_publish)
 {
-    str_.enqueue(backend::demobus::Message::subscribe(address),
+    str_.enqueue(backend::demobus::Message::subscribe(entity),
                  [on_publish](auto& conn, Expected<msg::Message, Error> msg) {
                      on_publish(reinterpret_cast<client::Connection&>(conn), std::move(msg));
                  });
 
     m_.lock();
-    sub_cbs_.emplace(std::piecewise_construct, std::forward_as_tuple(address),
+    sub_cbs_.emplace(std::piecewise_construct, std::forward_as_tuple(entity),
                      std::forward_as_tuple(on_publish));
     m_.unlock();
 }

@@ -176,7 +176,7 @@ extern "C"
         seanerbus_completion_callback_t callback, void* user_data, seanerbus_error_t** out_error);
 
     /**
-     * Registers a subscription for messages published to the given address.
+     * Registers a subscription for messages published to the given entity.
      *
      * The subscription becomes active after successful submission and remains registered until the
      * connection shuts down. Each received message is delivered through @p callback.
@@ -187,7 +187,7 @@ extern "C"
      * beyond the invocation.
      *
      * @param connection Connection on which to register the subscription. Must not be NULL.
-     * @param address Address to receive published messages from. Must not be NULL. It is read
+     * @param entity Entity to receive published messages from. Must not be NULL. It is read
      * during registration.
      * @param callback Repeating callback invoked for received messages or subscription failures.
      * Must not be NULL.
@@ -199,7 +199,7 @@ extern "C"
      * @return SEANERBUS_STATUS_OK on success, or an error status on failure.
      */
     SEANERBUS_C_API seanerbus_status_t seanerbus_connection_subscribe(
-        seanerbus_connection_t* connection, const seanerbus_address_t* address,
+        seanerbus_connection_t* connection, const seanerbus_entity_t* entity,
         seanerbus_message_callback_t callback, void* user_data, seanerbus_error_t** out_error);
 
     /**
@@ -253,7 +253,7 @@ extern "C"
         void* user_data, seanerbus_error_t** out_error);
 
     /**
-     * Registers a request/response service endpoint to the given address.
+     * Registers a request/response service endpoint to the given entity.
      *
      * Incoming requests are delivered to @p callback as borrowed message handles. @p callback may
      * answer a received request by calling seanerbus_connection_respond_to() with that request and
@@ -263,7 +263,7 @@ extern "C"
      * received by @p callback are borrowed and valid only for the callback duration.
      *
      * @param connection Connection on which to register the endpoint. Must not be NULL.
-     * @param address Address to register the endpoint on. Must not be NULL.
+     * @param entity Entity to register the endpoint on. Must not be NULL.
      * @param callback Repeating callback invoked for incoming requests or endpoint failures. Must
      * not be NULL.
      * @param user_data Caller-owned context passed unchanged to every @p callback invocation. May
@@ -274,7 +274,7 @@ extern "C"
      * @return SEANERBUS_STATUS_OK on success, or an error status on failure.
      */
     SEANERBUS_C_API seanerbus_status_t seanerbus_connection_register_endpoint(
-        seanerbus_connection_t* connection, const seanerbus_address_t* address,
+        seanerbus_connection_t* connection, const seanerbus_entity_t* entity,
         seanerbus_message_callback_t callback, void* user_data, seanerbus_error_t** out_error);
 #ifdef __cplusplus
 }

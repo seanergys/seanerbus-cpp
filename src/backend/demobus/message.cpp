@@ -24,9 +24,9 @@ Message Message::from_msg(::Message::Reader& rd)
 
     res.type = rd.getType();
 
-    auto addr_rd = rd.getAddress();
+    auto entity_rd = rd.getAddress();
     res.matching_id = rd.getMatchingId();
-    res.address = msg::Address(addr_rd.getUpper(), addr_rd.getLower());
+    res.entity = msg::Entity(entity_rd.getUpper(), entity_rd.getLower());
 
     if (rd.hasFrom())
     {
@@ -54,8 +54,8 @@ std::vector<std::byte> Message::to_capnp_buf()
 
     sub_msg.setType(type);
     auto msg_uuid = sub_msg.initAddress();
-    msg_uuid.setUpper(this->address.u_.upper);
-    msg_uuid.setLower(address.u_.lower);
+    msg_uuid.setUpper(this->entity.u_.upper);
+    msg_uuid.setLower(entity.u_.lower);
 
     auto msg_to = sub_msg.initTo();
     msg_to.setUpper(to.u_.upper);
@@ -81,41 +81,41 @@ std::vector<std::byte> Message::to_capnp_buf()
     return vec;
 }
 
-Message Message::subscribe(const msg::Address& address)
+Message Message::subscribe(const msg::Entity& entity)
 {
     Message res;
 
     res.type = ::Message::MessageType::SUBSCRIBE;
-    res.address = address;
+    res.entity = entity;
     return res;
 }
 
-Message Message::publish(const msg::Address& address, uint64_t payload_type,
+Message Message::publish(const msg::Entity& entity, uint64_t payload_type,
                          const std::vector<std::byte>& payload)
 {
     Message res;
 
     res.type = ::Message::MessageType::PUBLISH;
-    res.address = address;
+    res.entity = entity;
     res.payload = payload;
     res.payload_type = payload_type;
     return res;
 }
 
-Message Message::request(const msg::Address& address, uint64_t payload_type,
+Message Message::request(const msg::Entity& entity, uint64_t payload_type,
                          const std::vector<std::byte>& payload, uint64_t matching_id)
 {
     Message res;
 
     res.type = ::Message::MessageType::REQUEST;
     res.matching_id = matching_id;
-    res.address = address;
+    res.entity = entity;
     res.payload = payload;
     res.payload_type = payload_type;
     return res;
 }
 
-Message Message::response(const msg::Address& address, uint64_t payload_type,
+Message Message::response(const msg::Entity& entity, uint64_t payload_type,
                           const std::vector<std::byte>& payload, uint64_t matching_id,
                           ConnectionId to)
 {
@@ -124,19 +124,19 @@ Message Message::response(const msg::Address& address, uint64_t payload_type,
     res.type = ::Message::MessageType::RESPONSE;
     res.to = to;
     res.matching_id = matching_id;
-    res.address = address;
+    res.entity = entity;
     res.payload = payload;
     res.payload_type = payload_type;
 
     return res;
 }
 
-Message Message::register_endpoint(const msg::Address& address)
+Message Message::register_endpoint(const msg::Entity& entity)
 {
     Message res;
 
     res.type = ::Message::MessageType::REGISTER;
-    res.address = address;
+    res.entity = entity;
     res.payload_type = 0;
     res.payload = std::vector<std::byte>();
 

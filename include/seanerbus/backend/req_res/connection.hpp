@@ -90,16 +90,16 @@ public:
         const std::function<void(client::Connection&, Expected<void, Error>)>& on_respond) = 0;
 
     /**
-     * Register a req/res endpoint under addr, listening for incoming requests.
+     * Register a req/res endpoint under entity, listening for incoming requests.
      *
-     * @param addr The Address to listen on.
+     * @param entity The Entity to listen on.
      * @param on_request A callback to be called when:
      *       1. Registering the endpoint failed (with Expected(Error))
      *       2. Receiving a request failed (with Expected(Error))
      *       3. An incoming request got received (with Expected(Message))
      */
     virtual void
-    register_endpoint(const msg::Address& addr,
+    register_endpoint(const msg::Entity& entity,
                       const std::function<void(seanerbus::client::Connection&,
                                                Expected<msg::Message, Error> msg)>& on_request) = 0;
 };

@@ -16,12 +16,12 @@ extern "C"
 #endif
 
     /**
-     * Opaque SeanerBUS address handle.
+     * Opaque SeanerBUS entity handle.
      *
-     * Address objects are owned by the caller when created by a create or clone function. Owned
-     * addresses must be released with seanerbus_address_destroy().
+     * Entity objects are owned by the caller when created by a create or clone function. Owned
+     * entities must be released with seanerbus_entity_destroy().
      */
-    typedef struct seanerbus_address seanerbus_address_t;
+    typedef struct seanerbus_entity seanerbus_entity_t;
 
     /**
      * Borrowed string view.
@@ -98,95 +98,95 @@ extern "C"
     SEANERBUS_C_API seanerbus_byte_view_t seanerbus_byte_view_from_c_string(const char* string);
 
     /**
-     * Creates a new owned random address.
+     * Creates a new owned random entity.
      *
-     * The created address must be released with seanerbus_address_destroy().
+     * The created entity must be released with seanerbus_entity_destroy().
      *
-     * @param out_address Receives the new owned address. Must not be NULL.
+     * @param out_entity Receives the new owned entity. Must not be NULL.
      * @param out_error Receives a newly allocated error handle on failure. Owned by the
      * caller and must be released with seanerbus_error_destroy(). Left unmodified on
      * success. May be NULL if error details are not needed.
      * @return SEANERBUS_STATUS_OK on success, or an error status on failure.
      */
-    SEANERBUS_C_API seanerbus_status_t seanerbus_address_create(seanerbus_address_t** out_address,
-                                                                seanerbus_error_t** out_error);
-
-    /**
-     * Creates a new owned address from two 64-bit UUID parts.
-     *
-     * The created address must be released with seanerbus_address_destroy().
-     *
-     * @param upper Upper 64 bits of the UUID.
-     * @param lower Lower 64 bits of the UUID.
-     * @param out_address Receives the new owned address. Must not be NULL.
-     * @param out_error Receives a newly allocated error handle on failure. Owned by the
-     * caller and must be released with seanerbus_error_destroy(). Left unmodified on
-     * success. May be NULL if error details are not needed.
-     * @return SEANERBUS_STATUS_OK on success, or an error status on failure.
-     */
-    SEANERBUS_C_API seanerbus_status_t seanerbus_address_create_from_u64(
-        uint64_t upper, uint64_t lower, seanerbus_address_t** out_address,
-        seanerbus_error_t** out_error);
-
-    /**
-     * Creates a new owned address from a null-terminated UUID string.
-     *
-     * The input string is copied. The created address must be released with
-     * seanerbus_address_destroy().
-     *
-     * @param address Null-terminated UUID string. Must not be NULL.
-     * @param out_address Receives the new owned address. Must not be NULL.
-     * @param out_error Receives a newly allocated error handle on failure. Owned by the
-     * caller and must be released with seanerbus_error_destroy(). Left unmodified on
-     * success. May be NULL if error details are not needed.
-     * @return SEANERBUS_STATUS_OK on success, or an error status on failure.
-     */
-    SEANERBUS_C_API seanerbus_status_t seanerbus_address_create_from_string(
-        const char* address, seanerbus_address_t** out_address, seanerbus_error_t** out_error);
-
-    /**
-     * Creates a new owned handle for the predefined locator address.
-     *
-     * The created address must be released with seanerbus_address_destroy().
-     *
-     * @param out_address Receives the new owned locator address. Must not be NULL.
-     * @param out_error Receives a newly allocated error handle on failure. Owned by the
-     * caller and must be released with seanerbus_error_destroy(). Left unmodified on
-     * success. May be NULL if error details are not needed.
-     * @return SEANERBUS_STATUS_OK on success, or an error status on failure.
-     */
-    SEANERBUS_C_API seanerbus_status_t seanerbus_address_create_locator(
-        seanerbus_address_t** out_address, seanerbus_error_t** out_error);
-
-    /**
-     * Releases an owned address.
-     *
-     * Passing NULL is allowed and has no effect.
-     *
-     * @param address Address to release, or NULL.
-     */
-    SEANERBUS_C_API void seanerbus_address_destroy(seanerbus_address_t* address);
-
-    /**
-     * Creates an owned copy of an address.
-     *
-     * The returned address must be released with seanerbus_address_destroy().
-     *
-     * @param address Address to copy. Must not be NULL.
-     * @param out_address Receives the new owned address. Must not be NULL.
-     * @param out_error Receives a newly allocated error handle on failure. Owned by the
-     * caller and must be released with seanerbus_error_destroy(). Left unmodified on
-     * success. May be NULL if error details are not needed.
-     * @return SEANERBUS_STATUS_OK on success, or an error status on failure.
-     */
-    SEANERBUS_C_API seanerbus_status_t seanerbus_address_clone(const seanerbus_address_t* address,
-                                                               seanerbus_address_t** out_address,
+    SEANERBUS_C_API seanerbus_status_t seanerbus_entity_create(seanerbus_entity_t** out_entity,
                                                                seanerbus_error_t** out_error);
 
     /**
-     * Returns the two 64-bit UUID parts of an address.
+     * Creates a new owned entity from two 64-bit UUID parts.
      *
-     * @param address Address to inspect. Must not be NULL.
+     * The created entity must be released with seanerbus_entity_destroy().
+     *
+     * @param upper Upper 64 bits of the UUID.
+     * @param lower Lower 64 bits of the UUID.
+     * @param out_entity Receives the new owned entity. Must not be NULL.
+     * @param out_error Receives a newly allocated error handle on failure. Owned by the
+     * caller and must be released with seanerbus_error_destroy(). Left unmodified on
+     * success. May be NULL if error details are not needed.
+     * @return SEANERBUS_STATUS_OK on success, or an error status on failure.
+     */
+    SEANERBUS_C_API seanerbus_status_t seanerbus_entity_create_from_u64(
+        uint64_t upper, uint64_t lower, seanerbus_entity_t** out_entity,
+        seanerbus_error_t** out_error);
+
+    /**
+     * Creates a new owned entity from a null-terminated UUID string.
+     *
+     * The input string is copied. The created entity must be released with
+     * seanerbus_entity_destroy().
+     *
+     * @param entity Null-terminated UUID string. Must not be NULL.
+     * @param out_entity Receives the new owned entity. Must not be NULL.
+     * @param out_error Receives a newly allocated error handle on failure. Owned by the
+     * caller and must be released with seanerbus_error_destroy(). Left unmodified on
+     * success. May be NULL if error details are not needed.
+     * @return SEANERBUS_STATUS_OK on success, or an error status on failure.
+     */
+    SEANERBUS_C_API seanerbus_status_t seanerbus_entity_create_from_string(
+        const char* entity, seanerbus_entity_t** out_entity, seanerbus_error_t** out_error);
+
+    /**
+     * Creates a new owned handle for the predefined locator entity.
+     *
+     * The created entity must be released with seanerbus_entity_destroy().
+     *
+     * @param out_entity Receives the new owned locator entity. Must not be NULL.
+     * @param out_error Receives a newly allocated error handle on failure. Owned by the
+     * caller and must be released with seanerbus_error_destroy(). Left unmodified on
+     * success. May be NULL if error details are not needed.
+     * @return SEANERBUS_STATUS_OK on success, or an error status on failure.
+     */
+    SEANERBUS_C_API seanerbus_status_t
+    seanerbus_entity_create_locator(seanerbus_entity_t** out_entity, seanerbus_error_t** out_error);
+
+    /**
+     * Releases an owned entity.
+     *
+     * Passing NULL is allowed and has no effect.
+     *
+     * @param entity Entity to release, or NULL.
+     */
+    SEANERBUS_C_API void seanerbus_entity_destroy(seanerbus_entity_t* entity);
+
+    /**
+     * Creates an owned copy of an entity.
+     *
+     * The returned entity must be released with seanerbus_entity_destroy().
+     *
+     * @param entity Entity to copy. Must not be NULL.
+     * @param out_entity Receives the new owned entity. Must not be NULL.
+     * @param out_error Receives a newly allocated error handle on failure. Owned by the
+     * caller and must be released with seanerbus_error_destroy(). Left unmodified on
+     * success. May be NULL if error details are not needed.
+     * @return SEANERBUS_STATUS_OK on success, or an error status on failure.
+     */
+    SEANERBUS_C_API seanerbus_status_t seanerbus_entity_clone(const seanerbus_entity_t* entity,
+                                                              seanerbus_entity_t** out_entity,
+                                                              seanerbus_error_t** out_error);
+
+    /**
+     * Returns the two 64-bit UUID parts of an entity.
+     *
+     * @param entity Entity to inspect. Must not be NULL.
      * @param out_upper Receives the upper 64 bits. Must not be NULL.
      * @param out_lower Receives the lower 64 bits. Must not be NULL.
      * @param out_error Receives a newly allocated error handle on failure. Owned by the
@@ -194,18 +194,19 @@ extern "C"
      * success. May be NULL if error details are not needed.
      * @return SEANERBUS_STATUS_OK on success, or an error status on failure.
      */
-    SEANERBUS_C_API seanerbus_status_t
-    seanerbus_address_get_parts(const seanerbus_address_t* address, uint64_t* out_upper,
-                                uint64_t* out_lower, seanerbus_error_t** out_error);
+    SEANERBUS_C_API seanerbus_status_t seanerbus_entity_get_parts(const seanerbus_entity_t* entity,
+                                                                  uint64_t* out_upper,
+                                                                  uint64_t* out_lower,
+                                                                  seanerbus_error_t** out_error);
 
     /**
-     * Writes the address as a null-terminated UUID string into a caller-provided buffer.
+     * Writes the entity as a null-terminated UUID string into a caller-provided buffer.
      *
      * The required output size is written to out_size, including the null terminator. If buffer is
      * NULL or buffer_size is too small, no string is written and out_size still receives the
      * required size.
      *
-     * @param address Address to format. Must not be NULL.
+     * @param entity Entity to format. Must not be NULL.
      * @param buffer Destination buffer, or NULL to query the required size.
      * @param buffer_size Size of buffer in bytes.
      * @param out_size Receives the required output size including the null terminator. Must not be
@@ -215,9 +216,10 @@ extern "C"
      * success. May be NULL if error details are not needed.
      * @return SEANERBUS_STATUS_OK on success, or an error status on failure.
      */
-    SEANERBUS_C_API seanerbus_status_t seanerbus_address_to_string(
-        const seanerbus_address_t* address, char* buffer, size_t buffer_size, size_t* out_size,
-        seanerbus_error_t** out_error);
+    SEANERBUS_C_API seanerbus_status_t seanerbus_entity_to_string(const seanerbus_entity_t* entity,
+                                                                  char* buffer, size_t buffer_size,
+                                                                  size_t* out_size,
+                                                                  seanerbus_error_t** out_error);
 
 #ifdef __cplusplus
 }

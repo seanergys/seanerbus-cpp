@@ -60,7 +60,7 @@ void run_naming_service()
 {
     seanerbus::client::Connection connection(demobus_endpoint, demobus_endpoint);
     connection.register_endpoint(
-        seanerbus::msg::Address::locator(), [](auto& connection, auto result) {
+        seanerbus::msg::Entity::locator(), [](auto& connection, auto result) {
             REQUIRE(result.ok());
             auto request = result.unwrap_ok();
             REQUIRE(request.payload_type() == RegisterResolveReqV1::TYPE);
@@ -69,7 +69,7 @@ void run_naming_service()
             response.builder().setErrorCode(static_cast<uint64_t>(ErrorCodeV1::OK));
             response.builder().setWhat("");
 
-            connection.respond_to(request, response.to_message(request.address()),
+            connection.respond_to(request, response.to_message(request.entity()),
                                   [](auto& connection, auto result) {
                                       REQUIRE(result.ok());
                                       connection.shutdown();
@@ -98,10 +98,10 @@ TEST_CASE("C resolve registration invokes its completion callback once")
             SEANERBUS_STATUS_OK);
     REQUIRE(error == nullptr);
 
-    seanerbus_address_t* address = nullptr;
-    REQUIRE(seanerbus_address_create_from_u64(1, 2, &address, &error) == SEANERBUS_STATUS_OK);
+    seanerbus_entity_t* entity = nullptr;
+    REQUIRE(seanerbus_entity_create_from_u64(1, 2, &entity, &error) == SEANERBUS_STATUS_OK);
     REQUIRE(error == nullptr);
-    REQUIRE(seanerbus_register_resolve(connection, name_entries, 1, address,
+    REQUIRE(seanerbus_register_resolve(connection, name_entries, 1, entity,
                                        register_completion_callback, &completion,
                                        &error) == SEANERBUS_STATUS_OK);
     REQUIRE(error == nullptr);
@@ -112,7 +112,7 @@ TEST_CASE("C resolve registration invokes its completion callback once")
     REQUIRE(completion.status == SEANERBUS_STATUS_OK);
     REQUIRE(!completion.has_error);
 
-    seanerbus_address_destroy(address);
+    seanerbus_entity_destroy(entity);
     seanerbus_connection_destroy(connection);
     naming_service.join();
 }

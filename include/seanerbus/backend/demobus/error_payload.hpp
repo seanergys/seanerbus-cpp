@@ -12,7 +12,7 @@
 namespace seanerbus::backend::demobus
 {
 /**
- * If the DemoBUS broker runs into an Error (The user tries to request an address that does not
+ * If the DemoBUS broker runs into an Error (The user tries to request an entity that does not
  * exist)
  *
  * It answers with an ErrorPayload.
