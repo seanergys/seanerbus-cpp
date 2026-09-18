@@ -58,7 +58,7 @@ void invoke_completion_callback(seanerbus_connection_t* connection,
 
 void invoke_resolve_callback(
     seanerbus_connection_t* connection, seanerbus_resolve_callback_t callback, void* user_data,
-    const seanerbus::Expected<std::vector<seanerbus::msg::Entity>, seanerbus::Error>& result)
+    seanerbus::Expected<seanerbus::resolve::ResolveResult, seanerbus::Error> result)
 {
     if (!result.ok())
     {
@@ -85,7 +85,7 @@ void invoke_resolve_callback(
     std::vector<const seanerbus_entity_t*> entity_pointers;
     try
     {
-        const auto& resolved_entities = result.get_ok();
+        auto resolved_entities = result.unwrap_ok().entities();
         entities.reserve(resolved_entities.size());
         entity_pointers.reserve(resolved_entities.size());
 
@@ -219,8 +219,9 @@ seanerbus_status_t seanerbus_resolve(seanerbus_connection_t* connection,
             connection->inner, name_map,
             [connection, callback, user_data](
                 seanerbus::client::Connection&,
-                const seanerbus::Expected<std::vector<seanerbus::msg::Entity>, seanerbus::Error>&
-                    result) { invoke_resolve_callback(connection, callback, user_data, result); });
+                seanerbus::Expected<seanerbus::resolve::ResolveResult, seanerbus::Error> result) {
+                invoke_resolve_callback(connection, callback, user_data, result);
+            });
     });
 }
 
