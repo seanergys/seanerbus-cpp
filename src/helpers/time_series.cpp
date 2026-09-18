@@ -74,14 +74,14 @@ void get_timeline(client::Connection& conn, const msg::Entity& entity, uint64_t 
     resolve::resolve(
         conn, { { "service", "time_series_db" } },
         [entity, start, end, interval_max,
-         on_timeline](client::Connection& conn, Expected<std::vector<msg::Entity>, Error> res) {
+         on_timeline](client::Connection& conn, Expected<resolve::ResolveResult, Error> res) {
             if (!res.ok())
             {
                 on_timeline(conn, Unexpected(res.unwrap_error()));
                 return;
             }
 
-            auto entitys = res.unwrap_ok();
+            auto entitys = res.unwrap_ok().entities();
             if (entitys.size() != 1)
             {
                 on_timeline(
@@ -175,13 +175,13 @@ void get_aggregate(
     resolve::resolve(
         conn, { { "service", "time_series_db" } },
         [entity, start, end, on_aggregate](client::Connection& conn,
-                                           Expected<std::vector<msg::Entity>, Error> res) {
+                                           Expected<resolve::ResolveResult, Error> res) {
             if (!res.ok())
             {
                 on_aggregate(conn, Unexpected(res.unwrap_error()));
                 return;
             }
-            auto entitys = res.unwrap_ok();
+            auto entitys = res.unwrap_ok().entities();
             if (entitys.size() != 1)
             {
                 on_aggregate(

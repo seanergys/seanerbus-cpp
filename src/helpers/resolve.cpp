@@ -15,8 +15,7 @@ namespace
 {
 void resolve_res_fn(
     seanerbus::client::Connection& conn, Expected<msg::Message, Error> res,
-    const std::function<void(client::Connection&, Expected<std::vector<msg::Entity>, Error>)>&
-        on_resolve)
+    const std::function<void(client::Connection&, Expected<ResolveResult, Error>)>& on_resolve)
 {
 
     if (!res.ok())
@@ -39,13 +38,22 @@ void resolve_res_fn(
         entitys.emplace_back(msg::Uuid(attr.getUpper(), attr.getLower()));
     }
 
-    on_resolve(conn, std::move(entitys));
+    std::vector<std::map<std::string, std::string>> resolved_terms;
+    for (const auto& resolved_terms_for_entity : msg_reader.reader().getResolvedTerms())
+    {
+        auto& res_resolved_terms_for_entity = resolved_terms.emplace_back();
+        for (const auto& term : resolved_terms_for_entity)
+        {
+            res_resolved_terms_for_entity[term.getKey().cStr()] = term.getValue().cStr();
+        }
+    }
+
+    on_resolve(conn, std::move(ResolveResult(entitys, resolved_terms)));
 }
 } // namespace
 
-void resolve(
-    client::Connection& conn, const std::map<std::string, std::string>& name,
-    std::function<void(client::Connection&, Expected<std::vector<msg::Entity>, Error>)> on_resolve)
+void resolve(client::Connection& conn, const std::map<std::string, std::string>& name,
+             std::function<void(client::Connection&, Expected<ResolveResult, Error>)> on_resolve)
 {
     msg::MessageBuilder<ResolveReqV1> req;
 

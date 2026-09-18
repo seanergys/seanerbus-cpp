@@ -9,9 +9,34 @@
 
 #include <map>
 #include <string>
+#include <vector>
 
 namespace seanerbus::resolve
 {
+
+class ResolveResult
+{
+public:
+    ResolveResult(std::vector<msg::Entity> entities,
+                  std::vector<std::map<std::string, std::string>> resolved_terms)
+    : entities_(entities), resolved_terms_(resolved_terms)
+    {
+    }
+
+    std::vector<msg::Entity> entities()
+    {
+        return entities_;
+    }
+
+    std::vector<std::map<std::string, std::string>> resolved_terms()
+    {
+        return resolved_terms_;
+    }
+
+private:
+    std::vector<msg::Entity> entities_;
+    std::vector<std::map<std::string, std::string>> resolved_terms_;
+};
 
 /**
  * Resolves a name (e.g. {{"service", "time_series_db"}}) to a list
@@ -28,9 +53,8 @@ namespace seanerbus::resolve
  * @param name The name to be resolved
  * @param on_resolve callback to be called when the resolve has finished
  */
-void resolve(
-    client::Connection& conn, const std::map<std::string, std::string>& name,
-    std::function<void(client::Connection&, Expected<std::vector<msg::Entity>, Error>)> on_resolve);
+void resolve(client::Connection& conn, const std::map<std::string, std::string>& name,
+             std::function<void(client::Connection&, Expected<ResolveResult, Error>)> on_resolve);
 
 /**
  * Does the inverse of resolve: translates an entity (e.g. "46703055-ebbb-470a-8d89-6c006fd76ce5")

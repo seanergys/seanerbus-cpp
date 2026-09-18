@@ -196,7 +196,7 @@ TEST_CASE("resolve works")
               std::map<std::string, std::string> name = { { "foo", "bar" } };
               seanerbus::resolve::resolve(conn, name, [](auto& conn, auto res) {
                   REQUIRE(res.ok());
-                  auto entitys = res.unwrap_ok();
+                  auto entitys = res.unwrap_ok().entities();
                   REQUIRE(entitys.size() == 1);
                   REQUIRE(entitys[0] == seanerbus::msg::Entity(0xf00, 0xba5));
                   conn.shutdown();
