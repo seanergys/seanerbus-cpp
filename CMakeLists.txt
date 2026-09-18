@@ -83,9 +83,11 @@ target_sources(seanerbus PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/seanerbus/msg/msg.
 target_include_directories(
  seanerbus PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/>
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
-
     $<INSTALL_INTERFACE:include/>)
+
+target_include_directories(
+ seanerbus SYSTEM PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>)
 
 add_library(Seanerbus::seanerbus ALIAS seanerbus)
 
