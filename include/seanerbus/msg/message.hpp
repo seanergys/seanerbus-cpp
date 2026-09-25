@@ -353,6 +353,44 @@ private:
 };
 
 /**
+ * CapnpBuilder template class.
+ *
+ * This is used for encoding Cap'n'Proto standardised payloads.
+ *
+ * This is essentially a thin wrapper around the Cap'n'Proto message generation types
+ * that enforces certain requirements from the MessageType T.
+ */
+template <class T>
+class CapnpBuilder
+{
+public:
+    /**
+     * Creates a new message builder.
+     */
+    CapnpBuilder() : bld_(malloc_msg_.initRoot<T>())
+    {
+    }
+
+    CapnpBuilder(typename T::Builder&& bld) : bld_(std::move(bld))
+    {
+    }
+
+    /**
+     * Returns the underlying Cap'n'Proto Builder class for that Standardized Message schema.
+     *
+     * With this class, the underlying fields of the message can be set.
+     */
+    typename T::Builder& builder()
+    {
+        return bld_;
+    }
+
+private:
+    capnp::MallocMessageBuilder malloc_msg_;
+    typename T::Builder bld_;
+};
+
+/**
  * MessageBuilder template class.
  *
  * This is used for encoding Cap'n'Proto standardised payloads.
@@ -402,6 +440,39 @@ private:
     typename T::Builder bld_;
 };
 
+/**
+ * template class for reading in Cap'n'Proto standardized payloads.
+ *
+ * This is a wrapper around the Cap'n'Proto reader classes that does some extra security
+ * checks, e.g. checking if the Message we are reading has the correct payload type
+ */
+template <class T>
+class CapnpReader
+{
+public:
+    CapnpReader(typename T::Reader&& rd) : rd_(std::move(rd))
+    {
+    }
+
+    CapnpReader(const CapnpReader<T>&) = delete;
+    CapnpReader(CapnpReader<T>&&) = default;
+
+    CapnpReader& operator=(const CapnpReader<T>&) = delete;
+    CapnpReader& operator=(CapnpReader&&) = default;
+
+    ~CapnpReader() noexcept = default;
+
+    /**
+     * Returns the underlying Cap'n'Proto reader. This can be used to
+     * query the fields of the message.
+     */
+    typename T::Reader reader()
+    {
+        return rd_;
+    }
+
+    typename T::Reader rd_;
+};
 /**
  * template class for reading in Cap'n'Proto standardized payloads.
  *

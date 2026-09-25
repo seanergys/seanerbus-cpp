@@ -4,11 +4,15 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <iostream>
+
 #include <cstdint>
 #include <cstring>
 
 #include <seanerbus/c/message.h>
 #include <seanerbus/c/types.h>
+
+#include "seanerbus/c/status.h"
 
 // Catch2's expression decomposition intentionally resembles a chained comparison.
 // NOLINTBEGIN(bugprone-chained-comparison)
@@ -155,4 +159,177 @@ TEST_CASE("C message API creates, copies, and inspects messages")
     seanerbus_entity_destroy(entity);
 }
 
+TEST_CASE("TimeValueV1 works")
+{
+    seanerbus_entity_t* et = nullptr;
+    seanerbus_error_t* err = NULL;
+    REQUIRE(seanerbus_entity_create_from_u64(0, 1, &et, &err) == SEANERBUS_STATUS_OK);
+
+    seanerbus_TimeValueV1_builder_t* bd = NULL;
+    REQUIRE(seanerbus_TimeValueV1_builder_create(&bd, &err) == SEANERBUS_STATUS_OK);
+
+    seanerbus_TimeValueV1_set_Time(bd, 1);
+    seanerbus_TimeValueV1_set_Value(bd, 1.0);
+
+    seanerbus_message_t* msg;
+    REQUIRE(seanerbus_TimeValueV1_builder_to_message(bd, et, &msg, &err) == SEANERBUS_STATUS_OK);
+
+    seanerbus_TimeValueV1_builder_destroy(bd);
+
+    seanerbus_TimeValueV1_reader_t* rd;
+    REQUIRE(seanerbus_message_as_TimeValueV1_reader(msg, &rd, &err) == SEANERBUS_STATUS_OK);
+
+    seanerbus_message_destroy(msg);
+    REQUIRE(seanerbus_TimeValueV1_get_Time(rd) == 1);
+    REQUIRE(seanerbus_TimeValueV1_get_Value(rd) == 1.0);
+
+    seanerbus_TimeValueV1_reader_destroy(rd);
+    seanerbus_entity_destroy(et);
+}
+
+TEST_CASE("FluxLifecycleEventV2 works")
+{
+    seanerbus_entity_t* et = nullptr;
+    seanerbus_error_t* err = NULL;
+    REQUIRE(seanerbus_entity_create_from_u64(0, 1, &et, &err) == SEANERBUS_STATUS_OK);
+
+    seanerbus_FluxLifecycleEventV2_builder_t* bd = NULL;
+    REQUIRE(seanerbus_FluxLifecycleEventV2_builder_create(&bd, &err) == SEANERBUS_STATUS_OK);
+
+    seanerbus_FluxLifecycleEventV2_set_Jobid(bd, 1);
+    seanerbus_FluxLifecycleEventV2_set_JobidF58(bd, "hello world");
+    seanerbus_FluxLifecycleEventV2_set_State(bd, FLUX_LIFECYCLE_STATE_CLEANUP);
+    seanerbus_FluxLifecycleEventV2_set_PrevState(bd, FLUX_LIFECYCLE_STATE_NEW);
+    seanerbus_FluxLifecycleEventV2_set_NNodes(bd, 2);
+    seanerbus_FluxLifecycleEventV2_set_NGpus(bd, 3);
+    seanerbus_FluxLifecycleEventV2_set_NCpus(bd, 4);
+    seanerbus_FluxLifecycleEventV2_set_Owner(bd, 5);
+    seanerbus_FluxLifecycleEventV2_set_OwnerName(bd, "jeff");
+    seanerbus_FluxLifecycleEventV2_set_JobName(bd, "myjob");
+    seanerbus_FluxLifecycleEventV2_set_JobDisplayName(bd, "mydisplayjob");
+    seanerbus_FluxLifecycleEventV2_set_Budget(bd, "3.50");
+    seanerbus_FluxLifecycleEventV2_set_Queue(bd, "poolcue");
+    seanerbus_FluxLifecycleEventV2_set_SubmitTime(bd, 6);
+    seanerbus_FluxLifecycleEventV2_set_RequestedWalltime(bd, 7);
+    seanerbus_FluxLifecycleEventV2_set_Priority(bd, 8);
+    seanerbus_FluxLifecycleEventV2_init_NodeList(bd, 3);
+    seanerbus_FluxLifecycleEventV2_set_NodeList(bd, 0, "foo");
+    seanerbus_FluxLifecycleEventV2_set_NodeList(bd, 1, "bar");
+    seanerbus_FluxLifecycleEventV2_set_NodeList(bd, 2, "baz");
+
+    REQUIRE(seanerbus_FluxLifecycleEventV2_init_RLite(bd, 2, &err) == SEANERBUS_STATUS_OK);
+
+    seanerbus_FluxLifecycleRLiteNode_builder_t* rlite;
+
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_RLite_builder(bd, 0, &rlite, &err) ==
+            SEANERBUS_STATUS_OK);
+    seanerbus_FluxLifecycleRLiteNode_set_Ranks(rlite, "According");
+    seanerbus_FluxLifecycleRLiteNode_set_ChildCores(rlite, "to");
+    seanerbus_FluxLifecycleRLiteNode_set_ChildGpus(rlite, "all");
+    seanerbus_FluxLifecycleRLiteNode_builder_destroy(rlite);
+
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_RLite_builder(bd, 1, &rlite, &err) ==
+            SEANERBUS_STATUS_OK);
+
+    seanerbus_FluxLifecycleRLiteNode_set_Ranks(rlite, "known");
+    seanerbus_FluxLifecycleRLiteNode_set_ChildCores(rlite, "laws");
+    seanerbus_FluxLifecycleRLiteNode_set_ChildGpus(rlite, "of");
+
+    seanerbus_FluxLifecycleRLiteNode_builder_destroy(rlite);
+
+    seanerbus_FluxLifecycleEventV2_set_StartTime(bd, 9);
+    seanerbus_FluxLifecycleEventV2_set_RcState(bd, FLUX_FINISH_STATE_CANCELLED);
+    seanerbus_FluxLifecycleEventV2_set_FinishTime(bd, 10);
+
+    seanerbus_FluxError_builder* err_bd;
+
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_ErrObj_builder(bd, &err_bd, &err) ==
+            SEANERBUS_STATUS_OK);
+
+    seanerbus_FluxError_set_Type(err_bd, "aviation");
+    seanerbus_FluxError_set_Severity(err_bd, 11);
+    seanerbus_FluxError_set_Note(err_bd, "there");
+    seanerbus_FluxError_set_UserId(err_bd, 12);
+    seanerbus_FluxError_set_WaitStatus(err_bd, 13);
+
+    seanerbus_FluxError_builder_destroy(err_bd);
+
+    seanerbus_message_t* msg;
+    REQUIRE(seanerbus_FluxLifecycleEventV2_builder_to_message(bd, et, &msg, &err) ==
+            SEANERBUS_STATUS_OK);
+
+    seanerbus_FluxLifecycleEventV2_builder_destroy(bd);
+
+    seanerbus_FluxLifecycleEventV2_reader_t* rd;
+
+    REQUIRE(seanerbus_message_as_FluxLifecycleEventV2_reader(msg, &rd, &err) ==
+            SEANERBUS_STATUS_OK);
+
+    seanerbus_message_destroy(msg);
+
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_Jobid(rd) == 1);
+    REQUIRE(strcmp(seanerbus_FluxLifecycleEventV2_get_JobidF58(rd), "hello world") == 0);
+    REQUIRE(seanerbus_FluxLifecycleEventV2_has_JobidF58(rd));
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_State(rd) == FLUX_LIFECYCLE_STATE_CLEANUP);
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_PrevState(rd) == FLUX_LIFECYCLE_STATE_NEW);
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_NNodes(rd) == 2);
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_NGpus(rd) == 3);
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_NCpus(rd) == 4);
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_Owner(rd) == 5);
+    REQUIRE(strcmp(seanerbus_FluxLifecycleEventV2_get_OwnerName(rd), "jeff") == 0);
+    REQUIRE(strcmp(seanerbus_FluxLifecycleEventV2_get_JobName(rd), "myjob") == 0);
+    REQUIRE(strcmp(seanerbus_FluxLifecycleEventV2_get_JobDisplayName(rd), "mydisplayjob") == 0);
+    REQUIRE(strcmp(seanerbus_FluxLifecycleEventV2_get_Budget(rd), "3.50") == 0);
+    REQUIRE(strcmp(seanerbus_FluxLifecycleEventV2_get_Queue(rd), "poolcue") == 0);
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_SubmitTime(rd) == 6);
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_RequestedWalltime(rd) == 7);
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_Priority(rd) == 8);
+
+    REQUIRE(seanerbus_FluxLifecycleEventV2_has_NodeList(rd));
+    REQUIRE(seanerbus_FluxLifecycleEventV2_NodeList_size(rd) == 3);
+    REQUIRE(strcmp(seanerbus_FluxLifecycleEventV2_get_NodeList(rd, 0), "foo") == 0);
+    REQUIRE(strcmp(seanerbus_FluxLifecycleEventV2_get_NodeList(rd, 1), "bar") == 0);
+    REQUIRE(strcmp(seanerbus_FluxLifecycleEventV2_get_NodeList(rd, 2), "baz") == 0);
+
+    REQUIRE(seanerbus_FluxLifecycleEventV2_has_RLite(rd));
+    REQUIRE(seanerbus_FluxLifecycleEventV2_RLite_size(rd) == 2);
+
+    seanerbus_FluxLifecycleRLiteNode_reader_t* rlite_rd;
+
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_RLite(rd, 0, &rlite_rd, &err) ==
+            SEANERBUS_STATUS_OK);
+    REQUIRE(strcmp(seanerbus_FluxLifecycleRLiteNode_get_Ranks(rlite_rd), "According") == 0);
+    REQUIRE(strcmp(seanerbus_FluxLifecycleRLiteNode_get_ChildCores(rlite_rd), "to") == 0);
+    REQUIRE(strcmp(seanerbus_FluxLifecycleRLiteNode_get_ChildGpus(rlite_rd), "all") == 0);
+
+    seanerbus_FluxLifecycleRLiteNode_reader_destroy(rlite_rd);
+
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_RLite(rd, 1, &rlite_rd, &err) ==
+            SEANERBUS_STATUS_OK);
+    REQUIRE(strcmp(seanerbus_FluxLifecycleRLiteNode_get_Ranks(rlite_rd), "known") == 0);
+    REQUIRE(strcmp(seanerbus_FluxLifecycleRLiteNode_get_ChildCores(rlite_rd), "laws") == 0);
+    REQUIRE(strcmp(seanerbus_FluxLifecycleRLiteNode_get_ChildGpus(rlite_rd), "of") == 0);
+
+    seanerbus_FluxLifecycleRLiteNode_reader_destroy(rlite_rd);
+
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_StartTime(rd) == 9);
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_RcState(rd) == FLUX_FINISH_STATE_CANCELLED);
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_FinishTime(rd) == 10);
+
+    REQUIRE(seanerbus_FluxLifecycleEventV2_has_ErrObj(rd));
+    seanerbus_FluxError_reader* err_rd;
+    REQUIRE(seanerbus_FluxLifecycleEventV2_get_ErrObj(rd, &err_rd, &err) == SEANERBUS_STATUS_OK);
+
+    REQUIRE(strcmp(seanerbus_FluxError_get_Type(err_rd), "aviation") == 0);
+    REQUIRE(seanerbus_FluxError_get_Severity(err_rd) == 11);
+    REQUIRE(strcmp(seanerbus_FluxError_get_Note(err_rd), "there") == 0);
+    REQUIRE(seanerbus_FluxError_get_UserId(err_rd) == 12);
+    REQUIRE(seanerbus_FluxError_get_WaitStatus(err_rd) == 13);
+
+    seanerbus_FluxError_reader_destroy(err_rd);
+
+    seanerbus_FluxLifecycleEventV2_reader_destroy(rd);
+
+    seanerbus_entity_destroy(et);
+}
 // NOLINTEND(bugprone-chained-comparison)

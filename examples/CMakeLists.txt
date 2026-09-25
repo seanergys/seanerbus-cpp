@@ -40,3 +40,11 @@ set_target_properties(c_subscribe_example PROPERTIES
     C_STANDARD 11
     C_STANDARD_REQUIRED YES
     C_EXTENSIONS NO)
+add_executable(c_publish_example c/publish_example.c)
+
+target_link_libraries(c_publish_example PRIVATE Seanerbus::seanerbus_c)
+
+set_target_properties(c_publish_example PROPERTIES
+    C_STANDARD 11
+    C_STANDARD_REQUIRED YES
+    C_EXTENSIONS NO)

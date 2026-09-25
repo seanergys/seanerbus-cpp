@@ -205,6 +205,148 @@ extern "C"
         const seanerbus_message_t* message, seanerbus_byte_view_t* out_payload,
         seanerbus_error_t** out_error);
 
+#define DECLARE_PAYLOAD(payload_name)                                                              \
+    typedef struct seanerbus_##payload_name##_reader seanerbus_##payload_name##_reader_t;          \
+    typedef struct seanerbus_##payload_name##_builder seanerbus_##payload_name##_builder_t;        \
+                                                                                                   \
+    SEANERBUS_C_API seanerbus_status_t seanerbus_message_as_##payload_name##_reader(               \
+        const seanerbus_message_t* message, seanerbus_##payload_name##_reader_t** payload,         \
+        seanerbus_error_t** error);                                                                \
+    void seanerbus_##payload_name##_reader_destroy(seanerbus_##payload_name##_reader_t* reader);   \
+                                                                                                   \
+    SEANERBUS_C_API seanerbus_status_t seanerbus_##payload_name##_builder_create(                  \
+        seanerbus_##payload_name##_builder_t** builder, seanerbus_error_t** error);                \
+                                                                                                   \
+    SEANERBUS_C_API void seanerbus_##payload_name##_builder_destroy(                               \
+        seanerbus_##payload_name##_builder_t* builder);                                            \
+    SEANERBUS_C_API seanerbus_status_t seanerbus_##payload_name##_builder_to_message(              \
+        seanerbus_##payload_name##_builder_t* builder, seanerbus_entity_t* entity,                 \
+        seanerbus_message_t** msg, seanerbus_error_t** out_err);
+
+#define DECLARE_CAPNP_PRIMITIVE_FIELD(payload_name, field_name, field_type)                        \
+    field_type seanerbus_##payload_name##_get_##field_name(                                        \
+        seanerbus_##payload_name##_reader_t* reader);                                              \
+    void seanerbus_##payload_name##_set_##field_name(                                              \
+        seanerbus_##payload_name##_builder_t* builder, field_type field);
+#define DECLARE_CAPNP_STRING_FIELD(payload_name, field_name)                                       \
+    bool seanerbus_##payload_name##_has_##field_name(seanerbus_##payload_name##_reader_t* reader); \
+    const char* seanerbus_##payload_name##_get_##field_name(                                       \
+        seanerbus_##payload_name##_reader_t* reader);                                              \
+    void seanerbus_##payload_name##_set_##field_name(                                              \
+        seanerbus_##payload_name##_builder_t* builder, const char* field);
+
+#define DECLARE_CAPNP_ENUM_FIELD(payload_name, field_name, enum_type)                              \
+    enum_type seanerbus_##payload_name##_get_##field_name(                                         \
+        seanerbus_##payload_name##_reader_t* reader);                                              \
+    void seanerbus_##payload_name##_set_##field_name(                                              \
+        seanerbus_##payload_name##_builder_t* builder, enum_type field);
+
+#define DECLARE_CAPNP_STRUCT_FIELD(payload_name, field_name, capnp_struct_name)                    \
+    bool seanerbus_##payload_name##_has_##field_name(seanerbus_##payload_name##_reader_t* reader); \
+    seanerbus_status_t seanerbus_##payload_name##_get_##field_name(                                \
+        seanerbus_##payload_name##_reader_t* parent,                                               \
+        seanerbus_##capnp_struct_name##_reader_t** reader, seanerbus_error_t** out_err);           \
+    seanerbus_status_t seanerbus_##payload_name##_get_##field_name##_builder(                      \
+        seanerbus_##payload_name##_builder_t* parent,                                              \
+        seanerbus_##capnp_struct_name##_builder_t** builder, seanerbus_error_t** out_err);
+
+#define DECLARE_CAPNP_STRUCT(capnp_struct_name)                                                    \
+    typedef struct seanerbus_##capnp_struct_name##_reader                                          \
+        seanerbus_##capnp_struct_name##_reader_t;                                                  \
+    typedef struct seanerbus_##capnp_struct_name##_builder                                         \
+        seanerbus_##capnp_struct_name##_builder_t;                                                 \
+    seanerbus_status_t seanerbus_##capnp_struct_name##_builder_create(                             \
+        seanerbus_##capnp_struct_name##_builder_t** builder, seanerbus_error_t** error);           \
+    void seanerbus_##capnp_struct_name##_builder_destroy(                                          \
+        seanerbus_##capnp_struct_name##_builder_t* builder);                                       \
+    void seanerbus_##capnp_struct_name##_reader_destroy(                                           \
+        seanerbus_##capnp_struct_name##_reader_t* reader);
+
+#define DECLARE_CAPNP_STRUCT_LIST_FIELD(payload_name, field_name, capnp_struct_name)               \
+    bool seanerbus_##payload_name##_has_##field_name(seanerbus_##payload_name##_reader_t* reader); \
+    size_t seanerbus_##payload_name##_##field_name##_size(                                         \
+        seanerbus_##payload_name##_reader_t* reader);                                              \
+    seanerbus_status_t seanerbus_##payload_name##_get_##field_name(                                \
+        seanerbus_##payload_name##_reader_t* parent, size_t idx,                                   \
+        seanerbus_##capnp_struct_name##_reader_t** reader, seanerbus_error_t** out_err);           \
+    seanerbus_status_t seanerbus_##payload_name##_init_##field_name(                               \
+        seanerbus_##payload_name##_builder_t* builder, size_t size, seanerbus_error_t** out_err);  \
+    seanerbus_status_t seanerbus_##payload_name##_get_##field_name##_builder(                      \
+        seanerbus_##payload_name##_builder_t* parent, size_t idx,                                  \
+        seanerbus_##capnp_struct_name##_builder_t** builder, seanerbus_error_t** out_err);
+
+#define DECLARE_CAPNP_STRING_LIST_FIELD(payload_name, field_name)                                  \
+    bool seanerbus_##payload_name##_has_##field_name(seanerbus_##payload_name##_reader_t* reader); \
+    size_t seanerbus_##payload_name##_##field_name##_size(                                         \
+        seanerbus_##payload_name##_reader_t* reader);                                              \
+    const char* seanerbus_##payload_name##_get_##field_name(                                       \
+        seanerbus_##payload_name##_reader_t* reader, uint64_t idx);                                \
+    void seanerbus_##payload_name##_set_##field_name(                                              \
+        seanerbus_##payload_name##_builder_t* builder, uint64_t idx, char* field);                 \
+    void seanerbus_##payload_name##_init_##field_name(                                             \
+        seanerbus_##payload_name##_builder_t* builder, uint64_t size);
+
+    DECLARE_PAYLOAD(TimeValueV1)
+    DECLARE_CAPNP_PRIMITIVE_FIELD(TimeValueV1, Time, uint64_t);
+    DECLARE_CAPNP_PRIMITIVE_FIELD(TimeValueV1, Value, double);
+
+    enum FLUX_LIFECYCLE_STATE
+    {
+        FLUX_LIFECYCLE_STATE_DEPEND,
+        FLUX_LIFECYCLE_STATE_PRIORITY,
+        FLUX_LIFECYCLE_STATE_SCHED,
+        FLUX_LIFECYCLE_STATE_RUN,
+        FLUX_LIFECYCLE_STATE_NEW,
+        FLUX_LIFECYCLE_STATE_CLEANUP,
+        FLUX_LIFECYCLE_STATE_INACTIVE
+    };
+
+    enum FLUX_FINISH_STATE
+    {
+
+        FLUX_FINISH_STATE_COMPLETED,
+        FLUX_FINISH_STATE_CANCELLED,
+        FLUX_FINISH_STATE_FAILED,
+        FLUX_FINISH_STATE_TIMEOUT
+    };
+
+    DECLARE_CAPNP_STRUCT(FluxLifecycleRLiteNode)
+    DECLARE_CAPNP_STRING_FIELD(FluxLifecycleRLiteNode, Ranks)
+    DECLARE_CAPNP_STRING_FIELD(FluxLifecycleRLiteNode, ChildCores)
+    DECLARE_CAPNP_STRING_FIELD(FluxLifecycleRLiteNode, ChildGpus)
+
+    DECLARE_CAPNP_STRUCT(FluxError)
+    DECLARE_CAPNP_STRING_FIELD(FluxError, Type)
+    DECLARE_CAPNP_PRIMITIVE_FIELD(FluxError, Severity, uint64_t)
+    DECLARE_CAPNP_STRING_FIELD(FluxError, Note)
+    DECLARE_CAPNP_PRIMITIVE_FIELD(FluxError, UserId, uint64_t)
+    DECLARE_CAPNP_PRIMITIVE_FIELD(FluxError, WaitStatus, uint64_t)
+
+    DECLARE_PAYLOAD(FluxLifecycleEventV2)
+    DECLARE_CAPNP_PRIMITIVE_FIELD(FluxLifecycleEventV2, Jobid, uint64_t)
+    DECLARE_CAPNP_STRING_FIELD(FluxLifecycleEventV2, JobidF58)
+    DECLARE_CAPNP_ENUM_FIELD(FluxLifecycleEventV2, State, enum FLUX_LIFECYCLE_STATE)
+    DECLARE_CAPNP_ENUM_FIELD(FluxLifecycleEventV2, PrevState, enum FLUX_LIFECYCLE_STATE)
+    DECLARE_CAPNP_PRIMITIVE_FIELD(FluxLifecycleEventV2, NSlots, uint64_t)
+    DECLARE_CAPNP_PRIMITIVE_FIELD(FluxLifecycleEventV2, NNodes, uint64_t)
+    DECLARE_CAPNP_PRIMITIVE_FIELD(FluxLifecycleEventV2, NGpus, uint64_t)
+    DECLARE_CAPNP_PRIMITIVE_FIELD(FluxLifecycleEventV2, NCpus, uint64_t)
+    DECLARE_CAPNP_PRIMITIVE_FIELD(FluxLifecycleEventV2, Owner, uint64_t)
+    DECLARE_CAPNP_STRING_FIELD(FluxLifecycleEventV2, OwnerName)
+    DECLARE_CAPNP_STRING_FIELD(FluxLifecycleEventV2, JobName)
+    DECLARE_CAPNP_STRING_FIELD(FluxLifecycleEventV2, JobDisplayName)
+    DECLARE_CAPNP_STRING_FIELD(FluxLifecycleEventV2, Budget)
+    DECLARE_CAPNP_STRING_FIELD(FluxLifecycleEventV2, Queue)
+    DECLARE_CAPNP_PRIMITIVE_FIELD(FluxLifecycleEventV2, SubmitTime, uint64_t)
+    DECLARE_CAPNP_PRIMITIVE_FIELD(FluxLifecycleEventV2, RequestedWalltime, uint64_t)
+    DECLARE_CAPNP_PRIMITIVE_FIELD(FluxLifecycleEventV2, Priority, uint64_t)
+    DECLARE_CAPNP_STRING_LIST_FIELD(FluxLifecycleEventV2, NodeList)
+    DECLARE_CAPNP_STRUCT_LIST_FIELD(FluxLifecycleEventV2, RLite, FluxLifecycleRLiteNode)
+    DECLARE_CAPNP_PRIMITIVE_FIELD(FluxLifecycleEventV2, StartTime, uint64_t);
+    DECLARE_CAPNP_ENUM_FIELD(FluxLifecycleEventV2, RcState, enum FLUX_FINISH_STATE)
+    DECLARE_CAPNP_PRIMITIVE_FIELD(FluxLifecycleEventV2, FinishTime, uint64_t)
+    DECLARE_CAPNP_STRUCT_FIELD(FluxLifecycleEventV2, ErrObj, FluxError)
+
 #ifdef __cplusplus
 }
 #endif
