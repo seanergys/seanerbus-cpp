@@ -76,6 +76,10 @@ static void publish_callback(seanerbus_connection_t* connection, seanerbus_statu
     if (seanerbus_connection_publish(connection, msg, publish_callback, user_data, &err) !=
         SEANERBUS_STATUS_OK)
     {
+        print_callback_error("publish", status, error);
+        context->failed = 1;
+        seanerbus_connection_shutdown(connection, NULL);
+        return;
     }
 }
 
