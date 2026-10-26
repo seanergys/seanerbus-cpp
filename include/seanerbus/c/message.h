@@ -282,7 +282,7 @@ extern "C"
     const char* seanerbus_##payload_name##_get_##field_name(                                       \
         seanerbus_##payload_name##_reader_t* reader, uint64_t idx);                                \
     void seanerbus_##payload_name##_set_##field_name(                                              \
-        seanerbus_##payload_name##_builder_t* builder, uint64_t idx, char* field);                 \
+        seanerbus_##payload_name##_builder_t* builder, uint64_t idx, const char* field);           \
     void seanerbus_##payload_name##_init_##field_name(                                             \
         seanerbus_##payload_name##_builder_t* builder, uint64_t size);
 
