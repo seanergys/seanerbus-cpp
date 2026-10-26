@@ -349,7 +349,7 @@ extern "C"
     DECLARE_CAPNP_PRIMITIVE_FIELD(FluxLifecycleEventV2, Priority, uint64_t)
     DECLARE_CAPNP_STRING_LIST_FIELD(FluxLifecycleEventV2, NodeList)
     DECLARE_CAPNP_STRUCT_LIST_FIELD(FluxLifecycleEventV2, RLite, FluxLifecycleRLiteNode)
-    DECLARE_CAPNP_PRIMITIVE_FIELD(FluxLifecycleEventV2, StartTime, uint64_t);
+    DECLARE_CAPNP_PRIMITIVE_FIELD(FluxLifecycleEventV2, StartTime, uint64_t)
     DECLARE_CAPNP_ENUM_FIELD(FluxLifecycleEventV2, RcState, enum FLUX_FINISH_STATE)
     DECLARE_CAPNP_PRIMITIVE_FIELD(FluxLifecycleEventV2, FinishTime, uint64_t)
     DECLARE_CAPNP_STRUCT_FIELD(FluxLifecycleEventV2, ErrObj, FluxError)
