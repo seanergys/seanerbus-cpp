@@ -586,7 +586,7 @@ extern "C"
         FLUX_LIFECYCLE_STATE_RUN,
         FLUX_LIFECYCLE_STATE_NEW,
         FLUX_LIFECYCLE_STATE_CLEANUP,
-        FLUX_LIFECYCLE_STATE_INACTIVE
+        FLUX_LIFECYCLE_STATE_INACTIVE,
     };
 
     /** Flux job completion states, with numeric values matching the schema's FluxFinishState. */
@@ -596,7 +596,7 @@ extern "C"
         FLUX_FINISH_STATE_COMPLETED,
         FLUX_FINISH_STATE_CANCELLED,
         FLUX_FINISH_STATE_FAILED,
-        FLUX_FINISH_STATE_TIMEOUT
+        FLUX_FINISH_STATE_TIMEOUT,
     };
 
     /** Nested resource description with text fields for ranks, child cores, and child GPUs. */
