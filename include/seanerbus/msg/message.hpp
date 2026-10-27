@@ -353,32 +353,40 @@ private:
 };
 
 /**
- * CapnpBuilder template class.
+ * Builder for a Cap'n Proto struct with owned or borrowed storage.
  *
- * This is used for encoding Cap'n'Proto standardised payloads.
+ * Default construction creates an independent root struct. Construction from an
+ * existing builder borrows its message storage and modifies that struct in place.
+ * Unlike MessageBuilder, this wrapper does not require T::TYPE or serialize a
+ * SeanerBUS message.
  *
- * This is essentially a thin wrapper around the Cap'n'Proto message generation types
- * that enforces certain requirements from the MessageType T.
+ * @tparam T Generated Cap'n Proto struct type.
  */
 template <class T>
 class CapnpBuilder
 {
 public:
     /**
-     * Creates a new message builder.
+     * Creates a root struct with schema-default field values in owned storage.
      */
     CapnpBuilder() : bld_(malloc_msg_.initRoot<T>())
     {
     }
 
+    /**
+     * Wraps an existing struct builder without copying its data.
+     *
+     * @param bld Builder whose backing message must outlive this wrapper.
+     * Moving the builder does not transfer ownership of its backing storage.
+     */
     CapnpBuilder(typename T::Builder&& bld) : bld_(std::move(bld))
     {
     }
 
     /**
-     * Returns the underlying Cap'n'Proto Builder class for that Standardized Message schema.
+     * Returns the underlying struct builder for in-place field updates.
      *
-     * With this class, the underlying fields of the message can be set.
+     * @return A reference valid while this wrapper and its backing storage remain alive.
      */
     typename T::Builder& builder()
     {
@@ -441,38 +449,51 @@ private:
 };
 
 /**
- * template class for reading in Cap'n'Proto standardized payloads.
+ * Move-only reader wrapper over an existing Cap'n Proto struct.
  *
- * This is a wrapper around the Cap'n'Proto reader classes that does some extra security
- * checks, e.g. checking if the Message we are reading has the correct payload type
+ * The wrapper borrows the source message's storage. It does not copy data, decode
+ * a SeanerBUS message, or check a payload type identifier.
+ *
+ * @tparam T Generated Cap'n Proto struct type.
  */
 template <class T>
 class CapnpReader
 {
 public:
+    /**
+     * Wraps an existing struct reader without copying its data.
+     *
+     * @param rd Reader whose backing message must outlive this wrapper and any
+     * readers or strings obtained through it.
+     */
     CapnpReader(typename T::Reader&& rd) : rd_(std::move(rd))
     {
     }
 
     CapnpReader(const CapnpReader<T>&) = delete;
+    /** Moves the reader view without taking ownership of its backing storage. */
     CapnpReader(CapnpReader<T>&&) = default;
 
     CapnpReader& operator=(const CapnpReader<T>&) = delete;
+    /** Replaces this reader view without taking ownership of the source's backing storage. */
     CapnpReader& operator=(CapnpReader&&) = default;
 
     ~CapnpReader() noexcept = default;
 
     /**
-     * Returns the underlying Cap'n'Proto reader. This can be used to
-     * query the fields of the message.
+     * Returns a copy of the underlying struct reader.
+     *
+     * @return A reader that borrows the same backing storage as this wrapper.
      */
     typename T::Reader reader()
     {
         return rd_;
     }
 
+    /** Struct reader view. Does not own the underlying message storage. */
     typename T::Reader rd_;
 };
+
 /**
  * template class for reading in Cap'n'Proto standardized payloads.
  *
