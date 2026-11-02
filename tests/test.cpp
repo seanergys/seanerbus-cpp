@@ -12,6 +12,10 @@
 
 #include <vector>
 
+#include <seanerbus/c/message.h>
+
+#include "seanerbus/msg/message.hpp"
+
 extern "C"
 {
 #include <sys/eventfd.h>
@@ -219,4 +223,24 @@ TEST_CASE("History to_capnp/from_capnp (aggregate) works")
     auto h2 = seanerbus::time_series::History(malloc_msg2_.getRoot<History>());
 
     REQUIRE(hist == h2);
+}
+
+TEST_CASE("GetResV1 works between C/C++")
+{
+
+    seanerbus::msg::MessageBuilder<GetResV1> bd;
+
+    bd.builder().setTime(2026.0);
+    bd.builder().setValue(42);
+
+    auto msg = bd.to_message(seanerbus::msg::Entity());
+
+    auto* c_msg = seanerbus_message_from_class_message(msg);
+
+    seanerbus_GetResV1_reader_t* reader = nullptr;
+    seanerbus_error_t* err = nullptr;
+    REQUIRE(seanerbus_message_as_GetResV1_reader(c_msg, &reader, &err) == SEANERBUS_STATUS_OK);
+
+    REQUIRE(seanerbus_GetResV1_get_Time(reader) == 2026.0);
+    REQUIRE(seanerbus_GetResV1_get_Value(reader) == 42);
 }

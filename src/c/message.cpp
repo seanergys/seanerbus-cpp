@@ -12,6 +12,7 @@
 #include <cstring>
 
 #include "internal.hpp"
+#include "seanerbus/msg/message.hpp"
 
 #define DEFINE_PAYLOAD(payload_name)                                                               \
     struct seanerbus_##payload_name##_reader                                                       \
@@ -334,6 +335,10 @@ DEFINE_CAPNP_PRIMITIVE_FIELD(TimeValueV1, Value, double);
 DEFINE_PAYLOAD(SetReqV1)
 DEFINE_CAPNP_PRIMITIVE_FIELD(SetReqV1, Value, uint64_t);
 
+DEFINE_PAYLOAD(GetResV1)
+DEFINE_CAPNP_PRIMITIVE_FIELD(GetResV1, Value, uint64_t);
+DEFINE_CAPNP_PRIMITIVE_FIELD(GetResV1, Time, uint64_t);
+
 DEFINE_PAYLOAD(ErrorResV1)
 DEFINE_CAPNP_PRIMITIVE_FIELD(ErrorResV1, ErrorCode, uint64_t);
 DEFINE_CAPNP_STRING_FIELD(ErrorResV1, What)
@@ -514,4 +519,14 @@ seanerbus_status_t seanerbus_message_get_payload(const seanerbus_message_t* mess
         const auto& payload_bytes = message->inner.payload();
         *out_payload = seanerbus_byte_view_from_data(payload_bytes.data(), payload_bytes.size());
     });
+}
+
+seanerbus_message_t* seanerbus_message_from_class_message(seanerbus::msg::Message msg)
+{
+    return std::make_unique<struct seanerbus_message>(seanerbus_message{ msg }).release();
+}
+
+seanerbus::msg::Message seanerbus_class_message_from_message(seanerbus_message_t* msg)
+{
+    return msg->inner;
 }

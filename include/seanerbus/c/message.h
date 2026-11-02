@@ -577,6 +577,10 @@ extern "C"
     DECLARE_CAPNP_PRIMITIVE_FIELD(ErrorResV1, ErrorCode, uint64_t);
     DECLARE_CAPNP_STRING_FIELD(ErrorResV1, What)
 
+    DECLARE_PAYLOAD(GetResV1)
+    DECLARE_CAPNP_PRIMITIVE_FIELD(GetResV1, Value, uint64_t);
+    DECLARE_CAPNP_PRIMITIVE_FIELD(GetResV1, Time, uint64_t);
+
     /** Flux job lifecycle states, with numeric values matching the schema's FluxLifecycleState. */
     enum FLUX_LIFECYCLE_STATE
     {
@@ -646,5 +650,14 @@ extern "C"
 
 #ifdef __cplusplus
 }
+#endif
+
+#ifdef __cplusplus
+
+#include <seanerbus/msg/message.hpp>
+
+/** For testing purposes to check C <-> C++ interaction **/
+seanerbus_message_t* seanerbus_message_from_class_message(seanerbus::msg::Message msg);
+seanerbus::msg::Message seanerbus_class_message_from_message(seanerbus_message_t* msg);
 #endif
 #endif // !SEANERBUS_C_MESSAGE_H

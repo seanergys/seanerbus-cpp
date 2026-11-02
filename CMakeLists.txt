@@ -191,7 +191,7 @@ if(PROJECT_IS_TOP_LEVEL)
     add_executable(c_time_series_test tests/c/time_series_test.cpp)
     add_executable(c_resolve_integration_test tests/c/resolve_integration_test.cpp)
 
-    target_link_libraries(tests PRIVATE Catch2::Catch2WithMain Seanerbus::seanerbus)
+    target_link_libraries(tests PRIVATE Catch2::Catch2WithMain Seanerbus::seanerbus seanerbus_c)
     target_link_libraries(server_tests PRIVATE Catch2::Catch2WithMain Seanerbus::seanerbus)
     target_link_libraries(c_status_test PRIVATE Catch2::Catch2WithMain seanerbus_c)
     target_link_libraries(c_types_test PRIVATE Catch2::Catch2WithMain seanerbus_c)
