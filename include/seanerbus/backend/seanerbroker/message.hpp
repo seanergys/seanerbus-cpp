@@ -10,9 +10,9 @@
 #include <cstdint>
 
 #include <fmt/format.h>
-#include <seanerbus/demobus/demobus.capnp.h>
+#include <seanerbus/seanerbroker/seanerbroker.capnp.h>
 
-namespace seanerbus::backend::demobus
+namespace seanerbus::backend::seanerbroker
 {
 
 struct ConnectionId
@@ -62,4 +62,4 @@ public:
     uint64_t payload_type = 0;
     std::vector<std::byte> payload;
 };
-} // namespace seanerbus::backend::demobus
+} // namespace seanerbus::backend::seanerbroker

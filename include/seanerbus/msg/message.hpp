@@ -353,6 +353,52 @@ private:
 };
 
 /**
+ * Builder for a Cap'n Proto struct with owned or borrowed storage.
+ *
+ * Default construction creates an independent root struct. Construction from an
+ * existing builder borrows its message storage and modifies that struct in place.
+ * Unlike MessageBuilder, this wrapper does not require T::TYPE or serialize a
+ * SeanerBUS message.
+ *
+ * @tparam T Generated Cap'n Proto struct type.
+ */
+template <class T>
+class CapnpBuilder
+{
+public:
+    /**
+     * Creates a root struct with schema-default field values in owned storage.
+     */
+    CapnpBuilder() : bld_(malloc_msg_.initRoot<T>())
+    {
+    }
+
+    /**
+     * Wraps an existing struct builder without copying its data.
+     *
+     * @param bld Builder whose backing message must outlive this wrapper.
+     * Moving the builder does not transfer ownership of its backing storage.
+     */
+    CapnpBuilder(typename T::Builder&& bld) : bld_(std::move(bld))
+    {
+    }
+
+    /**
+     * Returns the underlying struct builder for in-place field updates.
+     *
+     * @return A reference valid while this wrapper and its backing storage remain alive.
+     */
+    typename T::Builder& builder()
+    {
+        return bld_;
+    }
+
+private:
+    capnp::MallocMessageBuilder malloc_msg_;
+    typename T::Builder bld_;
+};
+
+/**
  * MessageBuilder template class.
  *
  * This is used for encoding Cap'n'Proto standardised payloads.
@@ -400,6 +446,52 @@ public:
 private:
     capnp::MallocMessageBuilder malloc_msg_;
     typename T::Builder bld_;
+};
+
+/**
+ * Move-only reader wrapper over an existing Cap'n Proto struct.
+ *
+ * The wrapper borrows the source message's storage. It does not copy data, decode
+ * a SeanerBUS message, or check a payload type identifier.
+ *
+ * @tparam T Generated Cap'n Proto struct type.
+ */
+template <class T>
+class CapnpReader
+{
+public:
+    /**
+     * Wraps an existing struct reader without copying its data.
+     *
+     * @param rd Reader whose backing message must outlive this wrapper and any
+     * readers or strings obtained through it.
+     */
+    CapnpReader(typename T::Reader&& rd) : rd_(std::move(rd))
+    {
+    }
+
+    CapnpReader(const CapnpReader<T>&) = delete;
+    /** Moves the reader view without taking ownership of its backing storage. */
+    CapnpReader(CapnpReader<T>&&) = default;
+
+    CapnpReader& operator=(const CapnpReader<T>&) = delete;
+    /** Replaces this reader view without taking ownership of the source's backing storage. */
+    CapnpReader& operator=(CapnpReader&&) = default;
+
+    ~CapnpReader() noexcept = default;
+
+    /**
+     * Returns a copy of the underlying struct reader.
+     *
+     * @return A reader that borrows the same backing storage as this wrapper.
+     */
+    typename T::Reader reader()
+    {
+        return rd_;
+    }
+
+    /** Struct reader view. Does not own the underlying message storage. */
+    typename T::Reader rd_;
 };
 
 /**

@@ -4,8 +4,8 @@
 
 #include <seanerbus/backend/helper.hpp>
 
-#include <seanerbus/backend/pub_sub/demobus/connection.hpp>
-#include <seanerbus/backend/req_res/demobus/connection.hpp>
+#include <seanerbus/backend/pub_sub/seanerbroker/connection.hpp>
+#include <seanerbus/backend/req_res/seanerbroker/connection.hpp>
 
 #include <regex>
 
@@ -23,9 +23,9 @@ get_pub_sub_backend_for_url(client::Connection& conn, const std::string& endpoin
 
     if (std::regex_match(endpoint, match, url_regex))
     {
-        if (match[1] == "demobus")
+        if (match[1] == "seanerbroker")
         {
-            return std::make_unique<backend::pub_sub::demobus::Connection>(endpoint, conn);
+            return std::make_unique<backend::pub_sub::seanerbroker::Connection>(endpoint, conn);
         }
 
         throw std::runtime_error(fmt::format("Unknown transport: {}!", match[1].str()));
@@ -45,9 +45,9 @@ get_req_res_backend_for_url(client::Connection& conn, const std::string& endpoin
 
     if (std::regex_match(endpoint, match, url_regex))
     {
-        if (match[1] == "demobus")
+        if (match[1] == "seanerbroker")
         {
-            return std::make_unique<backend::req_res::demobus::Connection>(endpoint, conn);
+            return std::make_unique<backend::req_res::seanerbroker::Connection>(endpoint, conn);
         }
         throw std::runtime_error(fmt::format("Unknown transport: {}!", match[1].str()));
     }

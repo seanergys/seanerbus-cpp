@@ -39,7 +39,7 @@ public:
      * If your backend needs more file-descriptors watched or other events to be watched
      * besides readability. Use Epoll to build an adaptor.
      *
-     * See the pub_sub::demobus::Connection as an example for that.
+     * See the pub_sub::seanerbroker::Connection as an example for that.
      */
     virtual int get_fd() const = 0;
 

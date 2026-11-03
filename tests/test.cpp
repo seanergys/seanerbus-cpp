@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 #include <catch2/catch_test_macros.hpp>
-#include <seanerbus/backend/demobus/buffer.hpp>
+#include <seanerbus/backend/seanerbroker/buffer.hpp>
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/client/simple_event_loop.hpp>
 #include <seanerbus/helpers/epoll.hpp>
@@ -12,6 +12,10 @@
 
 #include <vector>
 
+#include <seanerbus/c/message.h>
+
+#include "seanerbus/msg/message.hpp"
+
 extern "C"
 {
 #include <sys/eventfd.h>
@@ -19,7 +23,7 @@ extern "C"
 
 TEST_CASE("Empty Buffer is empty")
 {
-    seanerbus::backend::demobus::Buffer buf;
+    seanerbus::backend::seanerbroker::Buffer buf;
 
     REQUIRE(buf.size() == 1024);
     REQUIRE(buf.start() == buf.end());
@@ -31,7 +35,7 @@ TEST_CASE("Empty Buffer is empty")
 
 TEST_CASE("Buffer.grow() works")
 {
-    seanerbus::backend::demobus::Buffer buf;
+    seanerbus::backend::seanerbroker::Buffer buf;
 
     auto initial_size = buf.size();
 
@@ -50,7 +54,7 @@ TEST_CASE("Buffer.ingest() works")
 {
     std::vector<std::byte> vec(2);
 
-    seanerbus::backend::demobus::Buffer buf;
+    seanerbus::backend::seanerbroker::Buffer buf;
 
     REQUIRE(buf.ingest(vec).ok());
 
@@ -70,7 +74,7 @@ TEST_CASE("Buffer.ingest(1025) works")
 {
     std::vector<std::byte> vec(1025);
 
-    seanerbus::backend::demobus::Buffer buf;
+    seanerbus::backend::seanerbroker::Buffer buf;
 
     REQUIRE(buf.ingest(vec).ok());
 
@@ -88,7 +92,7 @@ TEST_CASE("Buffer.ingest(1025) works")
 
 TEST_CASE("Buffer.advance(1025) works")
 {
-    seanerbus::backend::demobus::Buffer buf;
+    seanerbus::backend::seanerbroker::Buffer buf;
 
     REQUIRE(buf.advance(1025).ok());
 
@@ -106,7 +110,7 @@ TEST_CASE("Buffer.advance(1025) works")
 
 TEST_CASE("Buffer.consume() works")
 {
-    seanerbus::backend::demobus::Buffer buf;
+    seanerbus::backend::seanerbroker::Buffer buf;
 
     REQUIRE(buf.advance(1025).ok());
 
@@ -219,4 +223,24 @@ TEST_CASE("History to_capnp/from_capnp (aggregate) works")
     auto h2 = seanerbus::time_series::History(malloc_msg2_.getRoot<History>());
 
     REQUIRE(hist == h2);
+}
+
+TEST_CASE("GetResV1 works between C/C++")
+{
+
+    seanerbus::msg::MessageBuilder<GetResV1> bd;
+
+    bd.builder().setTime(2026.0);
+    bd.builder().setValue(42);
+
+    auto msg = bd.to_message(seanerbus::msg::Entity());
+
+    auto* c_msg = seanerbus_message_from_class_message(msg);
+
+    seanerbus_GetResV1_reader_t* reader = nullptr;
+    seanerbus_error_t* err = nullptr;
+    REQUIRE(seanerbus_message_as_GetResV1_reader(c_msg, &reader, &err) == SEANERBUS_STATUS_OK);
+
+    REQUIRE(seanerbus_GetResV1_get_Time(reader) == 2026.0);
+    REQUIRE(seanerbus_GetResV1_get_Value(reader) == 42);
 }

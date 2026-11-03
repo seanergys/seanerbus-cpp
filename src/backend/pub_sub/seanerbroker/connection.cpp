@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: MIT
 
-#include <seanerbus/backend/pub_sub/demobus/connection.hpp>
+#include <seanerbus/backend/pub_sub/seanerbroker/connection.hpp>
 
-#include <seanerbus/backend/demobus/error_payload.hpp>
-#include <seanerbus/backend/demobus/message.hpp>
+#include <seanerbus/backend/seanerbroker/error_payload.hpp>
+#include <seanerbus/backend/seanerbroker/message.hpp>
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/helpers/noexcept.hpp>
 
@@ -16,7 +16,7 @@ extern "C"
 #include <poll.h>
 }
 
-namespace seanerbus::backend::pub_sub::demobus
+namespace seanerbus::backend::pub_sub::seanerbroker
 {
 
 Connection::Connection(const std::string& endpoint, client::Connection& conn)
@@ -50,7 +50,7 @@ void Connection::handle()
 
     str_.handle();
 
-    // TODO: This is the DemoBUS so performance 404 not found, but
+    // TODO: This is the SeanerBroker so performance 404 not found, but
     // I think we maybe want to go back to the event loop after each message read
     while (true)
     {
@@ -76,7 +76,7 @@ void Connection::handle()
             }
             case ::Message::MessageType::ERROR:
             {
-                auto err = backend::demobus::ErrorPayload::from_payload(msg.payload);
+                auto err = backend::seanerbroker::ErrorPayload::from_payload(msg.payload);
                 conn_.shutdown(Unexpected(Error(err.str)));
             }
             default:
@@ -95,8 +95,8 @@ void Connection::publish(
     const msg::Message& message,
     const std::function<void(client::Connection&, Expected<void, Error>)>& on_publish)
 {
-    str_.enqueue(backend::demobus::Message::publish(message.entity(), message.payload_type_as_int(),
-                                                    message.payload()),
+    str_.enqueue(backend::seanerbroker::Message::publish(
+                     message.entity(), message.payload_type_as_int(), message.payload()),
                  [on_publish](auto& conn, Expected<void, Error> msg) {
                      on_publish(reinterpret_cast<client::Connection&>(conn), std::move(msg));
                  });
@@ -106,7 +106,7 @@ void Connection::subscribe(
     const msg::Entity& entity,
     const std::function<void(client::Connection&, Expected<msg::Message, Error>)>& on_publish)
 {
-    str_.enqueue(backend::demobus::Message::subscribe(entity),
+    str_.enqueue(backend::seanerbroker::Message::subscribe(entity),
                  [on_publish](auto& conn, Expected<msg::Message, Error> msg) {
                      on_publish(reinterpret_cast<client::Connection&>(conn), std::move(msg));
                  });
@@ -128,4 +128,4 @@ void Connection::shutdown(Expected<void, Error> err)
         str_.flush_stream(std::move(err));
     }
 }
-}; // namespace seanerbus::backend::pub_sub::demobus
+}; // namespace seanerbus::backend::pub_sub::seanerbroker

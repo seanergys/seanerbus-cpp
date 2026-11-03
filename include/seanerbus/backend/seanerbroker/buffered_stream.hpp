@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include <seanerbus/backend/demobus/buffer.hpp>
-#include <seanerbus/backend/demobus/message.hpp>
+#include <seanerbus/backend/seanerbroker/buffer.hpp>
+#include <seanerbus/backend/seanerbroker/message.hpp>
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/helpers/epoll.hpp>
 #include <seanerbus/helpers/noexcept.hpp>
@@ -30,10 +30,10 @@ extern "C"
 #include <unistd.h>
 }
 
-namespace seanerbus::backend::demobus
+namespace seanerbus::backend::seanerbroker
 {
 /**
- * Class that handles framing in the DemoBUS backend.
+ * Class that handles framing in the SeanerBroker backend.
  *
  * For incoming messages, it reads the possibly fragmented incoming data and constructs individual
  * messages from it.
@@ -44,7 +44,7 @@ class BufferedStream
 {
 public:
     /**
-     * Connects to the DemoBUS at endpoint.
+     * Connects to the SeanerBroker at endpoint.
      *
      * @param endpoint The endpoint to connect to
      * @param conn A reference to the frontend Connection
@@ -53,12 +53,12 @@ public:
     : epoll_(helpers::Epoll::create_instance().unwrap_ok()), conn_(conn), eventfd_(eventfd(0, 0))
     {
 
-        const std::regex regex(R"(demobus://([^:]+):(\d+))");
+        const std::regex regex(R"(seanerbroker://([^:]+):(\d+))");
         std::smatch match;
 
         if (!std::regex_match(endpoint, match, regex))
         {
-            throw std::runtime_error(fmt::format("Not a demobus address: {}", endpoint));
+            throw std::runtime_error(fmt::format("Not a seanerbroker address: {}", endpoint));
         }
 
         const std::string address = match[1];
@@ -200,15 +200,15 @@ public:
     }
 
     /**
-     * Trys to read a whole DemoBUS message from the BufferedStream.
+     * Trys to read a whole SeanerBroker message from the BufferedStream.
      *
-     * Returns an optional that contains a DemoBUS message if a whole message could be read
+     * Returns an optional that contains a SeanerBroker message if a whole message could be read
      * or nothing if no full message could be read yet.
      *
      * The default use case is to after get_fd() becomes readable, reading in some more data with
      * try_read() and then trying if a full message can be read with dequeue()
      */
-    std::optional<backend::demobus::Message> dequeue()
+    std::optional<backend::seanerbroker::Message> dequeue()
     {
         m_.lock();
 
@@ -341,11 +341,11 @@ public:
     /**
      * Enqueues a Message for writing into the Message Queue
      *
-     * @param msg The DemoBUS message to be sent
+     * @param msg The SeanerBroker message to be sent
      * @param on_send callback to be called when the message failed to sent
      */
     void
-    enqueue(backend::demobus::Message&& msg,
+    enqueue(backend::seanerbroker::Message&& msg,
             const std::function<void(client::Connection&, Expected<msg::Message, Error>)>& on_send)
     {
         const std::lock_guard<std::mutex> g(m_);
@@ -363,10 +363,10 @@ public:
     /**
      * Enqueues a Message for writing into the Message Queue
      *
-     * @param msg The DemoBUS message to be sent
+     * @param msg The SeanerBroker message to be sent
      * @param on_send callback to be called when the message was sent OR failed to sent
      */
-    void enqueue(backend::demobus::Message&& msg,
+    void enqueue(backend::seanerbroker::Message&& msg,
                  const std::function<void(client::Connection&, Expected<void, Error>)>& on_send)
     {
         const std::lock_guard<std::mutex> g(m_);
@@ -454,11 +454,11 @@ private:
     client::Connection& conn_;
 
     std::mutex m_;
-    std::queue<std::pair<backend::demobus::Message,
+    std::queue<std::pair<backend::seanerbroker::Message,
                          std::function<void(client::Connection&, Expected<void, Error>)>>>
         message_queue_;
 
     int fd_;
     int eventfd_;
 };
-} // namespace seanerbus::backend::demobus
+} // namespace seanerbus::backend::seanerbroker

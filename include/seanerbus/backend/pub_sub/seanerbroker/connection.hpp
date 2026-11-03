@@ -4,9 +4,9 @@
 
 #pragma once
 
-#include <seanerbus/backend/demobus/buffered_stream.hpp>
-#include <seanerbus/backend/demobus/message.hpp>
 #include <seanerbus/backend/pub_sub/connection.hpp>
+#include <seanerbus/backend/seanerbroker/buffered_stream.hpp>
+#include <seanerbus/backend/seanerbroker/message.hpp>
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/helpers/noexcept.hpp>
 #include <seanerbus/msg/message.hpp>
@@ -23,13 +23,13 @@ namespace seanerbus::client
 class Connection;
 }
 
-namespace seanerbus::backend::pub_sub::demobus
+namespace seanerbus::backend::pub_sub::seanerbroker
 {
 
 /**
- * pub/sub backend using the DemoBUS implementation
+ * pub/sub backend using the SeanerBroker implementation
  *
- * This will expect an endpoint "demobus://[ip]:[port]
+ * This will expect an endpoint "seanerbroker://[ip]:[port]
  */
 class Connection : public seanerbus::backend::pub_sub::Connection
 {
@@ -51,9 +51,9 @@ public:
                        on_publish) override;
 
 private:
-    void handle(const seanerbus::backend::demobus::Message& msg);
+    void handle(const seanerbus::backend::seanerbroker::Message& msg);
 
-    backend::demobus::BufferedStream str_;
+    backend::seanerbroker::BufferedStream str_;
     helpers::Epoll epoll_;
     client::Connection& conn_;
 
@@ -62,4 +62,4 @@ private:
     std::map<msg::Entity, std::function<void(client::Connection&, Expected<msg::Message, Error>)>>
         sub_cbs_;
 };
-}; // namespace seanerbus::backend::pub_sub::demobus
+}; // namespace seanerbus::backend::pub_sub::seanerbroker

@@ -2,13 +2,13 @@
 //
 // SPDX-License-Identifier: MIT
 
-#include <seanerbus/backend/demobus/error_payload.hpp>
+#include <seanerbus/backend/seanerbroker/error_payload.hpp>
 
 #include <capnp/message.h>
 #include <capnp/serialize.h>
-#include <seanerbus/demobus/demobus.capnp.h>
+#include <seanerbus/seanerbroker/seanerbroker.capnp.h>
 
-namespace seanerbus::backend::demobus
+namespace seanerbus::backend::seanerbroker
 {
 
 ErrorPayload ErrorPayload::from_payload(std::vector<std::byte> payload)
@@ -42,4 +42,4 @@ std::vector<std::byte> ErrorPayload::to_payload() const
 
     return { reinterpret_cast<std::byte*>(res.begin()), reinterpret_cast<std::byte*>(res.end()) };
 }
-} // namespace seanerbus::backend::demobus
+} // namespace seanerbus::backend::seanerbroker

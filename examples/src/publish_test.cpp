@@ -46,7 +46,8 @@ int main(int argc, char** argv)
     }
 
     // Connect to the server.
-    seanerbus::client::Connection conn("demobus://localhost:5398", "demobus://localhost:5398");
+    seanerbus::client::Connection conn("seanerbroker://localhost:5398",
+                                       "seanerbroker://localhost:5398");
 
     entity = seanerbus::msg::Entity{ seanerbus::msg::Uuid{ argv[1] } };
 

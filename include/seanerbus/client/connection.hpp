@@ -43,7 +43,7 @@ public:
     /**
      * Creates a new connection to the data-plane.
      *
-     * @param endpoint The pub/sub endpoint to connect to (e.g. "demobus://localhost:5398")
+     * @param endpoint The pub/sub endpoint to connect to (e.g. "seanerbroker://localhost:5398")
      */
     Connection(const std::string& pub_sub_endpoint, const std::string& req_res_endpoint);
 

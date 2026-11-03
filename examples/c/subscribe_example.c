@@ -7,6 +7,8 @@
 #include <seanerbus/c/seanerbus.h>
 #include <stdio.h>
 
+#include "seanerbus/c/message.h"
+
 static void print_callback_error(const char* operation, seanerbus_status_t status,
                                  const seanerbus_error_t* error)
 {
@@ -62,6 +64,20 @@ static void subscription_callback(seanerbus_connection_t* connection, seanerbus_
         return;
     }
 
+    seanerbus_TimeValueV1_reader_t* rd = NULL;
+    seanerbus_error_t* err = NULL;
+
+    if (seanerbus_message_as_TimeValueV1_reader(message, &rd, &err) != SEANERBUS_STATUS_OK)
+    {
+        report_error("reading payload", payload_status, accessor_error);
+        context->failed = 1;
+        seanerbus_connection_shutdown(connection, NULL);
+        return;
+    }
+    printf("Received: %lu %f\n", seanerbus_TimeValueV1_get_Time(rd),
+           seanerbus_TimeValueV1_get_Value(rd));
+
+    seanerbus_TimeValueV1_reader_destroy(rd);
     printf("received payload type=%" PRIu64 ", size=%zu bytes\n", payload_type, payload.size);
 }
 
@@ -85,8 +101,8 @@ int main(int argc, char** argv)
         return report_error("creating entity", status, error);
     }
 
-    status = seanerbus_connection_create("demobus://localhost:5398", "demobus://localhost:5398",
-                                         &connection, &error);
+    status = seanerbus_connection_create("seanerbroker://localhost:5398",
+                                         "seanerbroker://localhost:5398", &connection, &error);
     if (status != SEANERBUS_STATUS_OK)
     {
         seanerbus_entity_destroy(entity);

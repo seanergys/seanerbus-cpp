@@ -40,7 +40,7 @@ build-cpp:
     - apt-get install -y git
     - git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.seanergys.fz-juelich.de/software/seanerbus-rs.git".insteadOf git@gitlab.seanergys.fz-juelich.de:software/seanerbus-rs.git
     - git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.seanergys.fz-juelich.de/software/seanerbus-msg.git".insteadOf git@gitlab.seanergys.fz-juelich.de:software/seanerbus-msg
-    - git clone --recursive https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.seanergys.fz-juelich.de/software/demobus
+    - git clone --recursive https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.seanergys.fz-juelich.de/software/seanerbroker
     - apt-get install -y catch2 libcatch2-dev rustup cmake capnproto pkg-config libcapnp-dev build-essential
     - rustup default stable
     - mkdir build
