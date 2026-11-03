@@ -13,7 +13,7 @@ path = [
 ".clang-tidy",
 ".clangd",
 ".gitignore",
-"demobus_schemas/demobus.capnp",
+"seanerbroker_schemas/seanerbroker.capnp",
 "HACKING.md"
    ]
 SPDX-FileCopyrightText = "2026 SEANERGYS Partners <https://seanergys.eu>"

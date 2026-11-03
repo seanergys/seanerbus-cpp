@@ -18,15 +18,17 @@ TEST_CASE("C connection API validates arguments")
     seanerbus_error_t* error = nullptr;
     seanerbus_message_t* message = nullptr;
 
-    REQUIRE(seanerbus_connection_create(nullptr, "demobus://localhost:5398", &connection,
+    REQUIRE(seanerbus_connection_create(nullptr, "seanerbroker://localhost:5398", &connection,
                                         nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
-    REQUIRE(seanerbus_connection_create("demobus://localhost:5398", nullptr, &connection,
+    REQUIRE(seanerbus_connection_create("seanerbroker://localhost:5398", nullptr, &connection,
                                         nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
-    REQUIRE(seanerbus_connection_create("demobus://localhost:5398", "demobus://localhost:5398",
-                                        nullptr, nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
+    REQUIRE(seanerbus_connection_create("seanerbroker://localhost:5398",
+                                        "seanerbroker://localhost:5398", nullptr,
+                                        nullptr) == SEANERBUS_STATUS_INVALID_ARGUMENT);
 
-    REQUIRE(seanerbus_connection_create("unsupported://localhost:5398", "demobus://localhost:5398",
-                                        &connection, &error) == SEANERBUS_STATUS_EXCEPTION);
+    REQUIRE(seanerbus_connection_create("unsupported://localhost:5398",
+                                        "seanerbroker://localhost:5398", &connection,
+                                        &error) == SEANERBUS_STATUS_EXCEPTION);
     REQUIRE(connection == nullptr);
     REQUIRE(error != nullptr);
     seanerbus_error_destroy(error);

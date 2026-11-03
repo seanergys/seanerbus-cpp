@@ -13,13 +13,13 @@ address upper=1, lower=2
 
 ## c_subscribe_example
 
-This C example connects to DemoBUS, subscribes to the UUID supplied on the command line, and
+This C example connects to SeanerBroker, subscribes to the UUID supplied on the command line, and
 decodes received messages as `TimeValueV1` payloads. It prints the time and value, followed by
 the payload type and byte size. It demonstrates C API connection and entity ownership,
 callback error reporting, typed reader destruction, and the `poll`/`get_fd`/`handle` event loop.
 The reader owns a copy of the decoded payload, while the callback's message is borrowed.
 
-DemoBUS must be available at `demobus://localhost:5398`. Use the same UUID as the publisher.
+SeanerBroker must be available at `seanerbroker://localhost:5398`. Use the same UUID as the publisher.
 
 ```
 $ ./c_subscribe_example 7bc3d210-a49f-4422-8fe8-26ca480d0e1f
@@ -29,7 +29,7 @@ received payload type=0, size=...
 
 ## c_publish_example
 
-This C example connects to DemoBUS at `demobus://localhost:5398` and publishes
+This C example connects to SeanerBroker at `seanerbroker://localhost:5398` and publishes
 `TimeValueV1` messages to the UUID supplied on the command line.
 It creates a typed builder, sets `Time` and `Value`, and converts the payload into a message.
 The time and value start at zero and increase by one after each message.

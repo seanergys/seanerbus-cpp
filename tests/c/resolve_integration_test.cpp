@@ -16,7 +16,7 @@
 
 namespace
 {
-constexpr const char* demobus_endpoint = "demobus://localhost:5398";
+constexpr const char* seanerbroker_endpoint = "seanerbroker://localhost:5398";
 
 struct CompletionContext
 {
@@ -58,7 +58,7 @@ void run_c_event_loop(seanerbus_connection_t* connection)
 
 void run_naming_service()
 {
-    seanerbus::client::Connection connection(demobus_endpoint, demobus_endpoint);
+    seanerbus::client::Connection connection(seanerbroker_endpoint, seanerbroker_endpoint);
     connection.register_endpoint(
         seanerbus::msg::Entity::locator(), [](auto& connection, auto result) {
             REQUIRE(result.ok());
@@ -94,8 +94,8 @@ TEST_CASE("C resolve registration invokes its completion callback once")
         seanerbus_name_entry_from_c_strings("service", "resolve-integration-test"),
     };
 
-    REQUIRE(seanerbus_connection_create(demobus_endpoint, demobus_endpoint, &connection, &error) ==
-            SEANERBUS_STATUS_OK);
+    REQUIRE(seanerbus_connection_create(seanerbroker_endpoint, seanerbroker_endpoint, &connection,
+                                        &error) == SEANERBUS_STATUS_OK);
     REQUIRE(error == nullptr);
 
     seanerbus_entity_t* entity = nullptr;

@@ -2,9 +2,9 @@
 #
 # SPDX-License-Identifier: MIT
 
-cd ../demobus
+cd ../seanerbroker
 cargo build
-RUST_LOG=trace ./target/debug/demobus &
+RUST_LOG=trace ./target/debug/seanerbroker &
 sleep 2
 cd ../build
 ctest --output-on-failure

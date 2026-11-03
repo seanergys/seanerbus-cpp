@@ -19,7 +19,7 @@
 #define MAX_BUFFER_SIZE (1024ULL * 1024 * 1024)
 #endif
 
-namespace seanerbus::backend::demobus
+namespace seanerbus::backend::seanerbroker
 {
 
 /**
@@ -197,4 +197,4 @@ private:
     size_t cursor_ = 0;
     size_t buffer_size_ = 1024;
 };
-} // namespace seanerbus::backend::demobus
+} // namespace seanerbus::backend::seanerbroker

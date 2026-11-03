@@ -44,7 +44,7 @@ public:
      *
      * This behaviour can be achieved by using epoll() and giving out the epoll instance fd.
      *
-     * See the DemoBUS backend for an example.
+     * See the SeanerBroker backend for an example.
      */
     virtual int get_fd() const = 0;
 

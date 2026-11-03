@@ -101,8 +101,8 @@ int main(int argc, char** argv)
         return report_error("creating entity", status, error);
     }
 
-    status = seanerbus_connection_create("demobus://localhost:5398", "demobus://localhost:5398",
-                                         &connection, &error);
+    status = seanerbus_connection_create("seanerbroker://localhost:5398",
+                                         "seanerbroker://localhost:5398", &connection, &error);
     if (status != SEANERBUS_STATUS_OK)
     {
         seanerbus_entity_destroy(entity);

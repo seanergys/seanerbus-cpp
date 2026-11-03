@@ -4,19 +4,19 @@
 
 #include <capnp/message.h>
 
-#include <seanerbus/backend/demobus/message.hpp>
+#include <seanerbus/backend/seanerbroker/message.hpp>
 #include <seanerbus/msg/message.hpp>
 
 #include <capnp/blob.h>
 #include <capnp/serialize.h>
-#include <seanerbus/demobus/demobus.capnp.h>
+#include <seanerbus/seanerbroker/seanerbroker.capnp.h>
 
 extern "C"
 {
 #include <sys/socket.h>
 }
 
-namespace seanerbus::backend::demobus
+namespace seanerbus::backend::seanerbroker
 {
 Message Message::from_msg(::Message::Reader& rd)
 {
@@ -142,4 +142,4 @@ Message Message::register_endpoint(const msg::Entity& entity)
 
     return res;
 }
-} // namespace seanerbus::backend::demobus
+} // namespace seanerbus::backend::seanerbroker

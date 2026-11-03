@@ -4,9 +4,9 @@
 
 #pragma once
 
-#include <seanerbus/backend/demobus/buffered_stream.hpp>
-#include <seanerbus/backend/demobus/message.hpp>
 #include <seanerbus/backend/req_res/connection.hpp>
+#include <seanerbus/backend/seanerbroker/buffered_stream.hpp>
+#include <seanerbus/backend/seanerbroker/message.hpp>
 #include <seanerbus/helpers/epoll.hpp>
 #include <seanerbus/helpers/noexcept.hpp>
 #include <seanerbus/msg/message.hpp>
@@ -23,13 +23,13 @@ namespace seanerbus::client
 class Connection;
 }
 
-namespace seanerbus::backend::req_res::demobus
+namespace seanerbus::backend::req_res::seanerbroker
 {
 
 /**
- * pub/sub implementation using the DemoBUS backend.
+ * pub/sub implementation using the SeanerBroker backend.
  *
- * This expectes endpoints of the form "demobus://[ip]:[port]
+ * This expectes endpoints of the form "seanerbroker://[ip]:[port]
  */
 class Connection : public seanerbus::backend::req_res::Connection
 {
@@ -56,11 +56,11 @@ public:
                                  Expected<msg::Message, Error> msg)>& on_request) override;
 
 private:
-    backend::demobus::BufferedStream str_;
+    backend::seanerbroker::BufferedStream str_;
     client::Connection& conn_;
     helpers::Epoll epoll_;
 
-    std::map<uint64_t, backend::demobus::ConnectionId> open_requests_;
+    std::map<uint64_t, backend::seanerbroker::ConnectionId> open_requests_;
 
     std::map<msg::Entity, std::function<void(client::Connection&, Expected<msg::Message, Error>)>>
         req_cbs_;
@@ -70,4 +70,4 @@ private:
     std::mutex m_;
     std::atomic_bool in_shutdown_ = false;
 };
-}; // namespace seanerbus::backend::req_res::demobus
+}; // namespace seanerbus::backend::req_res::seanerbroker

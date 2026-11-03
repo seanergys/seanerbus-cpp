@@ -2,9 +2,9 @@
 //
 // SPDX-License-Identifier: MIT
 
-#include <seanerbus/backend/req_res/demobus/connection.hpp>
+#include <seanerbus/backend/req_res/seanerbroker/connection.hpp>
 
-#include <seanerbus/backend/demobus/error_payload.hpp>
+#include <seanerbus/backend/seanerbroker/error_payload.hpp>
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/helpers/epoll.hpp>
 #include <seanerbus/helpers/noexcept.hpp>
@@ -16,7 +16,7 @@ extern "C"
 #include <poll.h>
 }
 
-namespace seanerbus::backend::req_res::demobus
+namespace seanerbus::backend::req_res::seanerbroker
 {
 Connection::Connection(const std::string& endpoint, client::Connection& conn)
 : str_(endpoint, conn), epoll_(helpers::Epoll::create_instance().unwrap_ok()), conn_(conn)
@@ -70,7 +70,7 @@ void Connection::handle()
                 m_.unlock();
                 cb(conn_, msg.to_msg());
             }
-                break;
+            break;
 
             case ::Message::MessageType::RESPONSE:
             {
@@ -79,10 +79,10 @@ void Connection::handle()
                 m_.unlock();
                 cb(conn_, msg.to_msg());
             }
-                break;
+            break;
             case ::Message::MessageType::ERROR:
             {
-                auto err = backend::demobus::ErrorPayload::from_payload(msg.payload);
+                auto err = backend::seanerbroker::ErrorPayload::from_payload(msg.payload);
                 m_.lock();
                 if (res_cbs_.count(msg.matching_id) != 0)
                 {
@@ -112,8 +112,8 @@ void Connection::request(
     const msg::Message& message,
     const std::function<void(client::Connection&, Expected<msg::Message, Error>)>& on_finish)
 {
-    auto msg = backend::demobus::Message::request(message.entity(), message.payload_type_as_int(),
-                                                  message.payload(), message.matching_id());
+    auto msg = backend::seanerbroker::Message::request(
+        message.entity(), message.payload_type_as_int(), message.payload(), message.matching_id());
 
     str_.enqueue(std::move(msg), [on_finish](auto& conn, Expected<msg::Message, Error> msg) {
         on_finish(reinterpret_cast<client::Connection&>(conn), std::move(msg));
@@ -129,7 +129,7 @@ void Connection::respond_to(
     const msg::Message& responding_to, const msg::Message& message,
     const std::function<void(client::Connection&, Expected<void, Error>)>& on_respond)
 {
-    str_.enqueue(backend::demobus::Message::response(
+    str_.enqueue(backend::seanerbroker::Message::response(
                      responding_to.entity(), message.payload_type_as_int(), message.payload(),
                      responding_to.matching_id(), open_requests_.at(responding_to.matching_id())),
                  [on_respond](auto& conn, Expected<void, Error> msg) {
@@ -146,7 +146,7 @@ void Connection::register_endpoint(
     const std::function<void(seanerbus::client::Connection&, Expected<msg::Message, Error> msg)>&
         on_request)
 {
-    str_.enqueue(backend::demobus::Message::register_endpoint(entity),
+    str_.enqueue(backend::seanerbroker::Message::register_endpoint(entity),
                  [on_request](auto& conn, Expected<msg::Message, Error> msg) {
                      on_request(reinterpret_cast<client::Connection&>(conn), std::move(msg));
                  });
@@ -172,4 +172,4 @@ void Connection::shutdown(Expected<void, Error> err)
         }
     }
 }
-}; // namespace seanerbus::backend::req_res::demobus
+}; // namespace seanerbus::backend::req_res::seanerbroker

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 #include <catch2/catch_test_macros.hpp>
-#include <seanerbus/backend/demobus/buffer.hpp>
+#include <seanerbus/backend/seanerbroker/buffer.hpp>
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/client/simple_event_loop.hpp>
 #include <seanerbus/helpers/epoll.hpp>
@@ -23,7 +23,7 @@ extern "C"
 
 TEST_CASE("Empty Buffer is empty")
 {
-    seanerbus::backend::demobus::Buffer buf;
+    seanerbus::backend::seanerbroker::Buffer buf;
 
     REQUIRE(buf.size() == 1024);
     REQUIRE(buf.start() == buf.end());
@@ -35,7 +35,7 @@ TEST_CASE("Empty Buffer is empty")
 
 TEST_CASE("Buffer.grow() works")
 {
-    seanerbus::backend::demobus::Buffer buf;
+    seanerbus::backend::seanerbroker::Buffer buf;
 
     auto initial_size = buf.size();
 
@@ -54,7 +54,7 @@ TEST_CASE("Buffer.ingest() works")
 {
     std::vector<std::byte> vec(2);
 
-    seanerbus::backend::demobus::Buffer buf;
+    seanerbus::backend::seanerbroker::Buffer buf;
 
     REQUIRE(buf.ingest(vec).ok());
 
@@ -74,7 +74,7 @@ TEST_CASE("Buffer.ingest(1025) works")
 {
     std::vector<std::byte> vec(1025);
 
-    seanerbus::backend::demobus::Buffer buf;
+    seanerbus::backend::seanerbroker::Buffer buf;
 
     REQUIRE(buf.ingest(vec).ok());
 
@@ -92,7 +92,7 @@ TEST_CASE("Buffer.ingest(1025) works")
 
 TEST_CASE("Buffer.advance(1025) works")
 {
-    seanerbus::backend::demobus::Buffer buf;
+    seanerbus::backend::seanerbroker::Buffer buf;
 
     REQUIRE(buf.advance(1025).ok());
 
@@ -110,7 +110,7 @@ TEST_CASE("Buffer.advance(1025) works")
 
 TEST_CASE("Buffer.consume() works")
 {
-    seanerbus::backend::demobus::Buffer buf;
+    seanerbus::backend::seanerbroker::Buffer buf;
 
     REQUIRE(buf.advance(1025).ok());
 

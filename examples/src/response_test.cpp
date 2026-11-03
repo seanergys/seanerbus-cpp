@@ -60,7 +60,8 @@ int main(int argc, char** argv)
     auto entity = seanerbus::msg::Entity{ seanerbus::msg::Uuid{ argv[1] } };
 
     // Connect to the server.
-    seanerbus::client::Connection conn("demobus://localhost:5398", "demobus://localhost:5398");
+    seanerbus::client::Connection conn("seanerbroker://localhost:5398",
+                                       "seanerbroker://localhost:5398");
 
     conn.register_endpoint(entity, res_handler);
 

@@ -3,7 +3,7 @@
 //  SPDX-License-Identifier: MIT
 
 #include <catch2/catch_test_macros.hpp>
-#include <seanerbus/backend/demobus/buffer.hpp>
+#include <seanerbus/backend/seanerbroker/buffer.hpp>
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/client/simple_event_loop.hpp>
 #include <seanerbus/helpers/epoll.hpp>
@@ -48,7 +48,8 @@ public:
 
     static void runner(std::function<void(seanerbus::client::Connection& conn)> party)
     {
-        seanerbus::client::Connection mock("demobus://localhost:5398", "demobus://localhost:5398");
+        seanerbus::client::Connection mock("seanerbroker://localhost:5398",
+                                           "seanerbroker://localhost:5398");
         party(mock);
 
         seanerbus::client::SimpleEventLoop sl(mock);
@@ -153,7 +154,8 @@ TEST_CASE("req without res fails")
 
     bd.builder().setMsg("Hello World");
 
-    seanerbus::client::Connection conn("demobus://localhost:5398", "demobus://localhost:5398");
+    seanerbus::client::Connection conn("seanerbroker://localhost:5398",
+                                       "seanerbroker://localhost:5398");
 
     conn.request(bd.to_message(seanerbus::msg::Entity()), [](auto& conn, auto res) {
         REQUIRE(!res.ok());
