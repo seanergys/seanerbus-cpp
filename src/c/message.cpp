@@ -5,7 +5,7 @@
 #include "seanerbus/c/message.h"
 
 #include <memory>
-#include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <cstddef>
@@ -332,6 +332,8 @@ DEFINE_PAYLOAD(TimeValueV1)
 DEFINE_CAPNP_PRIMITIVE_FIELD(TimeValueV1, Time, uint64_t);
 DEFINE_CAPNP_PRIMITIVE_FIELD(TimeValueV1, Value, double);
 
+DEFINE_PAYLOAD(GetReqV1)
+
 DEFINE_PAYLOAD(SetReqV1)
 DEFINE_CAPNP_PRIMITIVE_FIELD(SetReqV1, Value, uint64_t);
 
@@ -405,7 +407,8 @@ seanerbus_status_t seanerbus_message_create(const seanerbus_entity_t* entity, ui
         }
 
         auto message = std::make_unique<seanerbus_message_t>(seanerbus_message_t{
-            seanerbus::msg::Message(entity->inner, payload_type, payload_bytes, matching_id) });
+            seanerbus::msg::Message(entity->inner, payload_type, payload_bytes, matching_id),
+        });
         *out_message = message.release();
     });
 }
@@ -523,7 +526,8 @@ seanerbus_status_t seanerbus_message_get_payload(const seanerbus_message_t* mess
 
 seanerbus_message_t* seanerbus_message_from_class_message(seanerbus::msg::Message msg)
 {
-    return std::make_unique<struct seanerbus_message>(seanerbus_message{ msg }).release();
+    return std::make_unique<struct seanerbus_message>(seanerbus_message{ std::move(msg) })
+        .release();
 }
 
 seanerbus::msg::Message seanerbus_class_message_from_message(seanerbus_message_t* msg)

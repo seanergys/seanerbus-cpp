@@ -15,7 +15,7 @@
  * @file
  * Generic messages and typed Cap'n Proto payload readers and builders.
  *
- * Typed payloads are available for TimeValueV1, SetReqV1, ErrorResV1, and
+ * Typed payloads are available for TimeValueV1, GetReqV1, GetResV1, SetReqV1, ErrorResV1, and
  * FluxLifecycleEventV2. FluxLifecycleRLiteNode and FluxError wrap nested structs.
  * The schema type and field names retain their capitalization in C function names.
  *
@@ -562,6 +562,15 @@ extern "C"
     DECLARE_PAYLOAD(TimeValueV1)
     DECLARE_CAPNP_PRIMITIVE_FIELD(TimeValueV1, Time, uint64_t);
     DECLARE_CAPNP_PRIMITIVE_FIELD(TimeValueV1, Value, double);
+
+    /**
+     * Fieldless typed request to read an entity's value.
+     *
+     * The destination entity identifies what to read. The builder serializes a
+     * Cap'n Proto GetReqV1, not a zero-byte payload. Replies use GetResV1 on
+     * success or ErrorResV1 on failure.
+     */
+    DECLARE_PAYLOAD(GetReqV1)
 
     /** Typed request to set a uint64_t Value on an entity. */
     DECLARE_PAYLOAD(SetReqV1)
