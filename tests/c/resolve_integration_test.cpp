@@ -70,7 +70,7 @@ void run_naming_service()
             response.builder().setWhat("");
 
             connection.respond_to(request, response.to_message(request.entity()),
-                                  [](auto& connection, auto result) {
+                                  [](auto& connection, const auto& result) {
                                       REQUIRE(result.ok());
                                       connection.shutdown();
                                   });
