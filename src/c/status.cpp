@@ -28,6 +28,16 @@ seanerbus_status_t seanerbus_error_clone(const seanerbus_error_t* error,
     });
 }
 
+seanerbus_status_t seanerbus_error_create(const char* err, int error_code,
+                                          seanerbus_error_t** out_error)
+{
+    return seanerbus::c::guard(nullptr, [&] {
+        auto clone = std::make_unique<seanerbus_error_t>(
+            seanerbus_error_t{ seanerbus::Error{ err, error_code } });
+        *out_error = clone.release();
+    });
+}
+
 void seanerbus_error_destroy(seanerbus_error_t* error)
 {
     const std::unique_ptr<seanerbus_error_t> owned_error{ error };
