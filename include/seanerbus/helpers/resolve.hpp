@@ -6,34 +6,75 @@
 
 #include <seanerbus/client/connection.hpp>
 #include <seanerbus/msg/message.hpp>
+#include <seanerbus/name.hpp>
+#include <seanerbus/query.hpp>
 
 #include <map>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace seanerbus::resolve
 {
 
+/**
+ * Result of a resolve operation
+ */
 class ResolveResult
 {
 public:
-    ResolveResult(std::vector<msg::Entity> entities,
-                  std::vector<std::map<std::string, std::string>> resolved_terms)
-    : entities_(entities), resolved_terms_(resolved_terms)
+    ResolveResult(Query query, const std::vector<msg::Entity>& entities,
+                  const std::vector<std::map<std::string, std::string>>& resolved_terms)
+    : query_(std::move(query)), entities_(entities), resolved_terms_(resolved_terms)
     {
     }
 
+    /**
+     * Entities that match the given query
+     */
     std::vector<msg::Entity> entities()
     {
         return entities_;
     }
 
-    std::vector<std::map<std::string, std::string>> resolved_terms()
+    /**
+     * If the query contained wildcard terms, e.g. cpu=*, then the name service
+     * will resolve those.
+     *
+     * This function returns a map from Entity to Name.
+     *
+     * For every Entity that matches the query, the result gives the Name with the wildcards
+     * replaced with the actual value for that key for that Name.
+     */
+    std::map<msg::Entity, Name> resolved_names()
     {
-        return resolved_terms_;
+        std::map<msg::Entity, Name> result;
+        for (size_t i = 0; i < entities_.size(); i++)
+        {
+            auto resolved_terms_for_entity = resolved_terms_[i];
+            auto resolved_name = query_.query_pairs();
+
+            for (const auto& term : resolved_terms_for_entity)
+            {
+                resolved_name[term.first] = term.second;
+            }
+            result.emplace(std::piecewise_construct, std::forward_as_tuple(entities_[i]),
+                           std::forward_as_tuple(Name(resolved_name)));
+        }
+
+        return result;
+    }
+
+    /**
+     * The query that was answered by this resolve request
+     */
+    Query query()
+    {
+        return query_;
     }
 
 private:
+    Query query_;
     std::vector<msg::Entity> entities_;
     std::vector<std::map<std::string, std::string>> resolved_terms_;
 };
@@ -50,10 +91,10 @@ private:
  * every node (If such thing is defined in the naming service)
  *
  * @param conn Connection to use for this resolve request.
- * @param name The name to be resolved
+ * @param query The query to be resolved
  * @param on_resolve callback to be called when the resolve has finished
  */
-void resolve(client::Connection& conn, const std::map<std::string, std::string>& name,
+void resolve(client::Connection& conn, const Query& query,
              std::function<void(client::Connection&, Expected<ResolveResult, Error>)> on_resolve);
 
 /**
@@ -70,8 +111,7 @@ void resolve(client::Connection& conn, const std::map<std::string, std::string>&
  */
 void reverse_resolve(
     client::Connection& conn, const msg::Entity& entity,
-    std::function<void(client::Connection&, Expected<std::map<std::string, std::string>, Error>)>
-        on_rev_resolve);
+    std::function<void(client::Connection&, Expected<Name, Error>)> on_rev_resolve);
 
 /**
  * Registers a name to entity mapping with the naming server.
@@ -92,8 +132,7 @@ void reverse_resolve(
  * @param on_register_resolve callback to call after the registration.
  */
 void register_resolve(
-    client::Connection& conn, const std::map<std::string, std::string>& name,
-    const msg::Entity& entity,
+    client::Connection& conn, const Name& name, const msg::Entity& entity,
     std::function<void(client::Connection&, Expected<void, Error>)> on_register_resolve);
 
 /**

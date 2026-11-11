@@ -15,7 +15,8 @@ namespace
 {
 void resolve_res_fn(
     seanerbus::client::Connection& conn, Expected<msg::Message, Error> res,
-    const std::function<void(client::Connection&, Expected<ResolveResult, Error>)>& on_resolve)
+    const std::function<void(client::Connection&, Expected<ResolveResult, Error>)>& on_resolve,
+    const Query& query)
 {
 
     if (!res.ok())
@@ -32,10 +33,10 @@ void resolve_res_fn(
     }
 
     auto msg_reader = msg_reader_res.unwrap_ok();
-    std::vector<msg::Entity> entitys;
+    std::vector<msg::Entity> entities;
     for (const auto& attr : msg_reader.reader().getEntities())
     {
-        entitys.emplace_back(msg::Uuid(attr.getUpper(), attr.getLower()));
+        entities.emplace_back(msg::Uuid(attr.getUpper(), attr.getLower()));
     }
 
     std::vector<std::map<std::string, std::string>> resolved_terms;
@@ -48,19 +49,19 @@ void resolve_res_fn(
         }
     }
 
-    on_resolve(conn, std::move(ResolveResult(entitys, resolved_terms)));
+    on_resolve(conn, ResolveResult(query, entities, resolved_terms));
 }
 } // namespace
 
-void resolve(client::Connection& conn, const std::map<std::string, std::string>& name,
+void resolve(client::Connection& conn, const Query& query,
              std::function<void(client::Connection&, Expected<ResolveResult, Error>)> on_resolve)
 {
     msg::MessageBuilder<ResolveReqV1> req;
 
-    auto attr_bld = req.builder().initName(name.size());
+    auto attr_bld = req.builder().initName(query.query_pairs().size());
 
     int i = 0;
-    for (const auto& kv : name)
+    for (const auto& kv : query.query_pairs())
     {
         attr_bld[i].setKey(kv.first);
         attr_bld[i].setValue(kv.second);
@@ -68,8 +69,8 @@ void resolve(client::Connection& conn, const std::map<std::string, std::string>&
         i++;
     }
 
-    conn.request(req.to_message(msg::Entity::locator()), [on_resolve](auto& conn, auto msg) {
-        resolve_res_fn(conn, std::move(msg), on_resolve);
+    conn.request(req.to_message(msg::Entity::locator()), [query, on_resolve](auto& conn, auto msg) {
+        resolve_res_fn(conn, std::move(msg), on_resolve, query);
     });
 }
 
@@ -77,8 +78,7 @@ namespace
 {
 void reverse_resolve_res_fn(
     client::Connection& conn, Expected<msg::Message, Error> msg,
-    const std::function<void(client::Connection&,
-                             Expected<std::map<std::string, std::string>, Error>)>& on_rev_resolve)
+    const std::function<void(client::Connection&, Expected<Name, Error>)>& on_rev_resolve)
 {
 
     if (!msg.ok())
@@ -100,14 +100,12 @@ void reverse_resolve_res_fn(
     {
         name.emplace(attr.getKey(), attr.getValue());
     }
-    on_rev_resolve(conn, std::move(name));
+    on_rev_resolve(conn, std::move(Name{ name }));
 }
 } // namespace
 
-void reverse_resolve(
-    client::Connection& conn, const msg::Entity& entity,
-    std::function<void(client::Connection&, Expected<std::map<std::string, std::string>, Error>)>
-        on_rev_resolve)
+void reverse_resolve(client::Connection& conn, const msg::Entity& entity,
+                     std::function<void(client::Connection&, Expected<Name, Error>)> on_rev_resolve)
 {
 
     msg::MessageBuilder<ReverseResolveReqV1> msg_builder;
@@ -154,16 +152,15 @@ void register_resolve_res_fn(
 } // namespace
 
 void register_resolve(
-    client::Connection& conn, const std::map<std::string, std::string>& name,
-    const msg::Entity& entity,
+    client::Connection& conn, const Name& name, const msg::Entity& entity,
     std::function<void(client::Connection&, Expected<void, Error>)> on_register_resolve)
 {
 
     msg::MessageBuilder<RegisterResolveReqV1> msg_builder;
-    auto attr_bld = msg_builder.builder().initName(name.size());
+    auto attr_bld = msg_builder.builder().initName(name.name_pairs().size());
 
     int i = 0;
-    for (const auto& kv : name)
+    for (const auto& kv : name.name_pairs())
     {
         attr_bld[i].setKey(kv.first);
         attr_bld[i].setValue(kv.second);

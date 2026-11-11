@@ -72,7 +72,8 @@ void get_timeline(client::Connection& conn, const msg::Entity& entity, uint64_t 
 {
     // First step: resolve entity of database daemon
     resolve::resolve(
-        conn, { { "service", "time_series_db" } },
+        conn,
+        seanerbus::Query(std::map<std::string, std::string>{ { "service", "time_series_db" } }),
         [entity, start, end, interval_max,
          on_timeline](client::Connection& conn, Expected<resolve::ResolveResult, Error> res) {
             if (!res.ok())
@@ -173,7 +174,8 @@ void get_aggregate(
     std::function<void(client::Connection& conn, Expected<Aggregate, Error>)> on_aggregate)
 {
     resolve::resolve(
-        conn, { { "service", "time_series_db" } },
+        conn,
+        seanerbus::Query(std::map<std::string, std::string>{ { "service", "time_series_db" } }),
         [entity, start, end, on_aggregate](client::Connection& conn,
                                            Expected<resolve::ResolveResult, Error> res) {
             if (!res.ok())
