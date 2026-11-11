@@ -14,6 +14,7 @@
 
 #include "seanerbus/helpers/resolve.hpp"
 #include "seanerbus/msg/msg.capnp.h"
+#include "seanerbus/name.hpp"
 #include "seanerbus/time/time.hpp"
 
 extern "C"
@@ -195,12 +196,12 @@ TEST_CASE("resolve works")
              });
          },
           [](auto& conn) {
-              std::map<std::string, std::string> name = { { "foo", "bar" } };
-              seanerbus::resolve::resolve(conn, name, [](auto& conn, auto res) {
+              auto query = seanerbus::Query{ { { "foo", "bar" } } };
+              seanerbus::resolve::resolve(conn, query, [](auto& conn, auto res) {
                   REQUIRE(res.ok());
-                  auto entitys = res.unwrap_ok().entities();
-                  REQUIRE(entitys.size() == 1);
-                  REQUIRE(entitys[0] == seanerbus::msg::Entity(0xf00, 0xba5));
+                  auto entities = res.unwrap_ok().entities();
+                  REQUIRE(entities.size() == 1);
+                  REQUIRE(entities[0] == seanerbus::msg::Entity(0xf00, 0xba5));
                   conn.shutdown();
               });
           } });
@@ -240,10 +241,7 @@ TEST_CASE("reverse resolve works")
               seanerbus::resolve::reverse_resolve(
                   conn, seanerbus::msg::Entity(0xf00, 0xba5), [](auto& conn, auto res) {
                       REQUIRE(res.ok());
-                      auto entitys = res.unwrap_ok();
-                      REQUIRE(entitys.size() == 1);
-                      std::map<std::string, std::string> name = { { "foo", "bar" } };
-                      REQUIRE(entitys == name);
+                      REQUIRE(res.unwrap_ok() == seanerbus::Name{ { { "foo", "bar" } } });
                       conn.shutdown();
                   });
           } });
@@ -279,7 +277,7 @@ TEST_CASE("register resolve works")
              });
          },
           [](auto& conn) {
-              seanerbus::resolve::register_resolve(conn, { { "foo", "bar" } },
+              seanerbus::resolve::register_resolve(conn, seanerbus::Name{ { { "foo", "bar" } } },
                                                    seanerbus::msg::Entity(0xf00, 0xba5),
                                                    [](auto& conn, auto res) {
                                                        REQUIRE(res.ok());
@@ -320,8 +318,8 @@ TEST_CASE("register resolve works when errors")
          },
           [](auto& conn) {
               seanerbus::resolve::register_resolve(
-                  conn, { { "foo", "bar" } }, seanerbus::msg::Entity(0xf00, 0xba5),
-                  [](auto& conn, auto res) {
+                  conn, seanerbus::Name{ { { "foo", "bar" } } },
+                  seanerbus::msg::Entity(0xf00, 0xba5), [](auto& conn, auto res) {
                       REQUIRE(!res.ok());
 
                       REQUIRE(std::string(res.unwrap_error().what()) == "Test failure!");

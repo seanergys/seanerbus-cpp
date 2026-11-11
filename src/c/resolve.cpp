@@ -115,8 +115,7 @@ void invoke_resolve_callback(
 
 void invoke_reverse_resolve_callback(
     seanerbus_connection_t* connection, seanerbus_reverse_resolve_callback_t callback,
-    void* user_data,
-    const seanerbus::Expected<std::map<std::string, std::string>, seanerbus::Error>& result)
+    void* user_data, const seanerbus::Expected<seanerbus::Name, seanerbus::Error>& result)
 {
     if (!result.ok())
     {
@@ -150,10 +149,10 @@ void invoke_reverse_resolve_callback(
     try
     {
         const auto& resolved_name = result.get_ok();
-        storage.reserve(resolved_name.size());
-        name_entries.reserve(resolved_name.size());
+        storage.reserve(resolved_name.name_pairs().size());
+        name_entries.reserve(resolved_name.name_pairs().size());
 
-        for (const auto& [key, value] : resolved_name)
+        for (const auto& [key, value] : resolved_name.name_pairs())
         {
             storage.push_back({ key, value });
         }
@@ -238,10 +237,9 @@ seanerbus_status_t seanerbus_reverse_resolve(seanerbus_connection_t* connection,
     return seanerbus::c::guard(out_error, [&] {
         seanerbus::resolve::reverse_resolve(
             connection->inner, entity->inner,
-            [connection, callback, user_data](
-                seanerbus::client::Connection&,
-                const seanerbus::Expected<std::map<std::string, std::string>, seanerbus::Error>&
-                    result) {
+            [connection, callback,
+             user_data](seanerbus::client::Connection&,
+                        const seanerbus::Expected<seanerbus::Name, seanerbus::Error>& result) {
                 invoke_reverse_resolve_callback(connection, callback, user_data, result);
             });
     });
