@@ -60,6 +60,19 @@ build-cpp:
     - cmake .. 
     - make -j4
 
+build-examples:
+  image: debian:testing-slim
+  stage: build
+  script:
+    - apt-get update
+    - apt-get install -y catch2 libcatch2-dev cmake capnproto pkg-config libcapnp-dev build-essential
+    - cd examples
+    - mkdir build
+    - cd build
+    - cmake .. 
+    - make
+
+
 build-py:
   image: python:latest
   stage: build
