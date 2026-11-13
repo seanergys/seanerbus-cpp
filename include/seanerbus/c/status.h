@@ -71,6 +71,9 @@ extern "C"
     SEANERBUS_C_API seanerbus_status_t seanerbus_error_clone(const seanerbus_error_t* error,
                                                              seanerbus_error_t** out_error);
 
+    SEANERBUS_C_API seanerbus_status_t seanerbus_error_create(const char* err, int error_code,
+                                                              seanerbus_error_t** out_error);
+
     /**
      * Releases an owned error.
      *
