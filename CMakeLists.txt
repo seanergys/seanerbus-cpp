@@ -105,6 +105,8 @@ target_include_directories(
     $<INSTALL_INTERFACE:include/>)
 add_library(Seanerbus::seanerbus_c ALIAS seanerbus_c)
 
+set_target_properties(seanerbus_c PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 
 include(CMakePackageConfigHelpers)
 include(GNUInstallDirs)
